@@ -1,0 +1,10 @@
+[package]
+name = "loom-assistant-core"
+version = "0.0.4-dev"
+edition = "2021"
+license = "MIT"
+description = "Provider-independent read-only Loom Assistant core"
+
+[[bin]]
+name = "loom-assistant-core"
+path = "src/main.rs"

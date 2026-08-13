@@ -5,7 +5,7 @@ let
 in
 assert config.system.nixos.distroName == "Loom";
 assert config.system.nixos.distroId == "loom";
-assert config.system.nixos.label == "loom-0.0.3-dev";
+assert config.system.nixos.label == "loom-0.0.4-dev";
 assert
   config.nix.settings.experimental-features == [
     "nix-command"

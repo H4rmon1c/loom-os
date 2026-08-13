@@ -11,6 +11,7 @@
       pkgs = import nixpkgs { inherit system; };
       loomWelcome = pkgs.callPackage ./pkgs/loom-welcome { };
       loomBranding = pkgs.callPackage ./pkgs/loom-branding { };
+      loomAssistantCore = pkgs.callPackage ./pkgs/loom-assistant-core { };
       mkLoomSystem =
         module:
         lib.nixosSystem {
@@ -63,6 +64,11 @@
       packages.${system} = {
         loom-welcome = loomWelcome;
         loom-branding = loomBranding;
+        loom-assistant-core = loomAssistantCore;
+        loom-provider-fake = loomAssistantCore;
+        loom-provider-replay = loomAssistantCore;
+        loom-provider-openai-compat = loomAssistantCore;
+        loom-provider-colibri = loomAssistantCore;
         loom-qemu-vm = self.nixosConfigurations.loom-qemu.config.system.build.vm;
         loom-installer-vm = installerVm;
         loom-installed-vm = installedVm;
