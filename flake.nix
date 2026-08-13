@@ -1,5 +1,5 @@
 {
-  description = "Loom 0.0.1: a declarative NixOS desktop reference system";
+  description = "Loom 0.0.2-dev: a declarative NixOS desktop reference system";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
 
@@ -19,6 +19,30 @@
             module
           ];
         };
+      installerIso = self.nixosConfigurations.loom-installer.config.system.build.isoImage;
+      ovmfCode = "${pkgs.OVMF.fd}/FV/OVMF_CODE.fd";
+      ovmfVars = "${pkgs.OVMF.fd}/FV/OVMF_VARS.fd";
+      mkVmRunner =
+        name: source: replacements:
+        pkgs.runCommand name { nativeBuildInputs = [ pkgs.gnused ]; } ''
+          mkdir -p "$out/bin"
+          cp ${source} "$out/bin/${name}"
+          chmod +x "$out/bin/${name}"
+          ${lib.concatStringsSep "\n" (
+            lib.mapAttrsToList (
+              from: to: "substituteInPlace $out/bin/${name} --replace-fail '${from}' '${to}'"
+            ) replacements
+          )}
+        '';
+      installerVm = mkVmRunner "loom-installer-vm" ./scripts/loom-installer-vm {
+        "@LOOM_ISO@" =
+          "${installerIso}/iso/${self.nixosConfigurations.loom-installer.config.image.fileName}";
+        "@OVMF_CODE@" = ovmfCode;
+        "@OVMF_VARS@" = ovmfVars;
+      };
+      installedVm = mkVmRunner "loom-installed-vm" ./scripts/loom-installed-vm {
+        "@OVMF_CODE@" = ovmfCode;
+      };
     in
     {
       nixosModules = {
@@ -34,12 +58,28 @@
         loom-installer = mkLoomSystem ./images/installer.nix;
       };
 
-      packages.${system}.loom-qemu-vm = self.nixosConfigurations.loom-qemu.config.system.build.vm;
+      packages.${system} = {
+        loom-qemu-vm = self.nixosConfigurations.loom-qemu.config.system.build.vm;
+        loom-installer-vm = installerVm;
+        loom-installed-vm = installedVm;
+      };
 
-      apps.${system}.loom-qemu-vm = {
-        type = "app";
-        program = "${self.packages.${system}.loom-qemu-vm}/bin/run-loom-qemu-vm";
-        meta.description = "Launch the Loom QEMU desktop VM";
+      apps.${system} = {
+        loom-qemu-vm = {
+          type = "app";
+          program = "${self.packages.${system}.loom-qemu-vm}/bin/run-loom-qemu-vm";
+          meta.description = "Launch the Loom QEMU desktop VM";
+        };
+        loom-installer-vm = {
+          type = "app";
+          program = "${installerVm}/bin/loom-installer-vm";
+          meta.description = "Launch the Loom Plasma installer with a disposable disk";
+        };
+        loom-installed-vm = {
+          type = "app";
+          program = "${installedVm}/bin/loom-installed-vm";
+          meta.description = "Boot a previously installed Loom VM disk without the ISO";
+        };
       };
 
       checks.${system} = {
@@ -55,6 +95,8 @@
         installer-evaluation =
           assert self.nixosConfigurations.loom-installer.config.system.build.isoImage != null;
           pkgs.runCommand "loom-installer-evaluation" { } "touch $out";
+        release-identity = import ./tests/release-identity.nix { inherit nixpkgs self; };
+        installer-payload = import ./tests/installer-payload.nix { inherit pkgs; };
         smoke = import ./tests/smoke.nix { inherit nixpkgs; };
       };
 

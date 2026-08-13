@@ -1,45 +1,25 @@
-# Loom 0.0.1 architecture
+# Loom architecture
 
-## NixOS modules as the system boundary
+## NixOS modules and profiles
 
-Loom is represented as NixOS modules because a NixOS module gives typed options, composable defaults, assertions, and a standard path from evaluation to a bootable system. `modules/core.nix` defines the root `loom` namespace and profile defaults. The desktop, applications, gaming, and recovery modules each declare the options they implement. `modules/default.nix` is the reusable module entry point.
+Loom is a set of NixOS modules with typed settings beneath `loom.*`. `modules/core.nix` supplies profile defaults; the desktop, applications, gaming, recovery, and release modules each own their small portion of the configuration. Profiles remain `minimal`, `desktop`, and `gaming`. A future assistant must translate approved typed actions into this trusted option surface; arbitrary Nix and root shell commands remain out of scope.
 
-The profile boundary is intentionally small:
+## Release identity
 
-* `minimal` keeps the declarative core and recovery defaults without a graphical desktop.
-* `desktop` defaults to Plasma, Firefox, Flatpak support, and ordinary desktop services.
-* `gaming` adds the desktop defaults plus opt-in Steam-related facilities.
+`VERSION` is the single authoritative Loom version. `modules/release.nix` reads it and configures the supported NixOS distribution-identity options: Loom has `NAME=Loom`, `ID=loom`, a Loom generation label, and `LOOM_VERSION` in `/etc/os-release`. It truthfully retains its upstream ancestry with `ID_LIKE=nixos` and `NIXOS_ANCESTRY=NixOS`. `/etc/loom-release` is a compact machine-readable identity file.
 
-A profile supplies defaults with normal module priority; a host can explicitly override a feature where NixOS module semantics permit it. The design does not use broad `mkForce` settings.
+## Installer handoff
 
-## Host-specific configuration
+The Plasma 6 ISO imports NixOS’s supported Calamares graphical installer module. Upstream Calamares normally generates a generic `/etc/nixos/configuration.nix`, which would not retain Loom’s modules or flake. Loom therefore puts a pinned payload on the ISO and narrowly patches the Calamares NixOS extension immediately after it generates target hardware and user configuration, before `nixos-install` runs.
 
-Reusable modules never embed a machine bootloader device, a hardware driver choice, or a demo password. Those choices stay in `hosts/` and `images/`:
+The payload replaces the generic entry point with an editable `/etc/nixos/configuration.nix`, copies `flake.nix`, the pinned `flake.lock`, `VERSION`, and Loom modules into `/etc/nixos`, and preserves Calamares’s generated selections in `installer-generated.nix`. `hardware-configuration.nix` remains the target-specific file produced by `nixos-generate-config`. The installed flake therefore uses only local editable files and a locked Nixpkgs input; it does not reference the original checkout, a developer home directory, or the detached ISO.
 
-* `hosts/qemu` sets the QEMU disk bootloader and the disposable development-only `loom` credential.
-* `hosts/reference-hardware.nix` provides a non-device-specific `loom-root` filesystem-label example for the generic hosts; an installation replaces it with generated hardware configuration.
-* `hosts/desktop` is an EFI-oriented generic reference configuration.
-* `hosts/gaming` selects the gaming profile.
-* `images/installer.nix` composes the reusable module with the supported upstream Plasma 6 Calamares installation image.
+The installed entry point imports the generated hardware file, the preserved Calamares settings, and the trusted local Loom module. This is also the future location for deliberate typed Loom configuration actions.
 
-This separation keeps the module suitable for future installation targets while making local QEMU verification reproducible.
+## Privilege separation
 
-## Flake outputs
+The live graphical installer has automatic login and broad wheel authorization because it is privileged installation media. Those settings are not copied into the payload. The installed configuration uses ordinary Calamares-created users, password-required wheel sudo, no installer automatic login, no demo credential, and no SSH. The QEMU development host’s `loom/loom` account remains confined to `hosts/qemu`.
 
-The flake exposes NixOS configurations for each profile, the reusable module, a QEMU runner package and app, the ISO configuration, a formatter, and checks. The lock file resolves the official NixOS 26.05 `nixpkgs` source to one exact revision. The source tree contains no binary image output.
+## Recovery
 
-## Future assistant boundary
-
-A future Loom assistant must translate an approved typed action into a constrained set of trusted `loom.*` options. It must not emit arbitrary root shell commands: a command can perform unreviewed immediate side effects outside the system’s declared state. It must not emit unrestricted Nix either. Arbitrary Nix can evaluate code, fetch dependencies, and construct privileged system activation behavior, so it must be treated as privileged code.
-
-The intended future workflow has separate stages:
-
-1. A model proposes a typed action, which is untrusted input.
-2. A schema validator checks the action against the public Loom option model.
-3. Evaluation produces a candidate system description.
-4. A build constructs artifacts without activation.
-5. An authorization mechanism and user approval decide whether activation may occur.
-6. Activation changes the next or current system generation.
-7. Validation checks the result after activation.
-
-Keeping these stages separate makes a successful evaluation neither an authorization decision nor evidence that a system booted correctly.
+Loom uses normal NixOS generations and bootloader retention. An older generation can be selected at boot or made current with `nixos-rebuild switch --rollback`. This only rolls back declarative system state; it does not restore user data or other mutable state.

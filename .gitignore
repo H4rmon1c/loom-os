@@ -7,6 +7,10 @@ result-*
 serial.log
 loom-qemu-*.serial.log
 
+# Disposable installer VM state (default: $XDG_STATE_HOME/loom)
+.loom-vm-state/
+*.fd
+
 # Local editor and test artifacts
 .direnv/
 .envrc

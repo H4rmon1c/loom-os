@@ -6,5 +6,6 @@
     ./applications.nix
     ./gaming.nix
     ./recovery.nix
+    ./release.nix
   ];
 }

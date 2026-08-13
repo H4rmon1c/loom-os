@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/loom"
+disk="${LOOM_VM_DISK:-$state_dir/loom-installer.qcow2}"
+
+case "$disk" in
+  /dev|/dev/*)
+    printf '%s\n' "Refusing host block-device path: $disk" >&2
+    exit 2
+    ;;
+esac
+
+mkdir -p "$state_dir"
+if [[ ! -e "$disk" ]]; then
+  qemu-img create -f qcow2 "$disk" 64G
+elif [[ ! -f "$disk" ]]; then
+  printf '%s\n' "Refusing non-regular VM disk path: $disk" >&2
+  exit 2
+fi
+
+printf 'Installer VM disk: %s\n' "$disk"
+printf '%s\n' "Calamares partitioning can erase only this disposable virtual disk."
+
+case "${LOOM_VM_DISPLAY:-gtk}" in
+  gtk)
+    display_args=(-display gtk)
+    ;;
+  vnc)
+    vnc_display="${LOOM_VM_VNC_DISPLAY:-1}"
+    [[ "$vnc_display" =~ ^[0-9]+$ ]] || {
+      printf '%s\n' "LOOM_VM_VNC_DISPLAY must be a numeric VNC display number." >&2
+      exit 2
+    }
+    display_args=(-display none -vnc "127.0.0.1:$vnc_display")
+    printf 'VNC listens only on 127.0.0.1:%s. Use SSH port forwarding to view it.\n' "$((5900 + vnc_display))"
+    ;;
+  *)
+    printf '%s\n' "LOOM_VM_DISPLAY must be gtk or vnc." >&2
+    exit 2
+    ;;
+esac
+
+args=(
+  -machine q35,accel=kvm:tcg
+  -m 6144
+  -smp 4
+  -cpu host
+  -device virtio-vga
+  "${display_args[@]}"
+  -device ich9-intel-hda -device hda-duplex
+  -drive "if=virtio,format=qcow2,file=$disk"
+  -cdrom "@LOOM_ISO@"
+  -boot order=d
+)
+
+if [[ -r /dev/kvm ]]; then
+  :
+else
+  args=(-machine q35,accel=tcg -m 6144 -smp 4 -device virtio-vga "${display_args[@]}" -device ich9-intel-hda -device hda-duplex -drive "if=virtio,format=qcow2,file=$disk" -cdrom "@LOOM_ISO@" -boot order=d)
+fi
+
+if [[ -f "@OVMF_CODE@" ]]; then
+  vars="${disk}.OVMF_VARS.fd"
+  if [[ ! -e "$vars" ]]; then
+    cp --no-preserve=mode "@OVMF_VARS@" "$vars"
+    chmod u+rw "$vars"
+  elif [[ ! -f "$vars" || ! -O "$vars" ]]; then
+    printf '%s\n' "Refusing unsafe UEFI variable store: $vars" >&2
+    exit 2
+  elif [[ ! -w "$vars" ]]; then
+    chmod u+rw "$vars" || {
+      printf '%s\n' "UEFI variable store is not writable: $vars" >&2
+      exit 2
+    }
+  fi
+  args+=( -drive "if=pflash,format=raw,readonly=on,file=@OVMF_CODE@" -drive "if=pflash,format=raw,file=$vars" )
+fi
+
+exec qemu-system-x86_64 "${args[@]}"

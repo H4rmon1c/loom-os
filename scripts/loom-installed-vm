@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/loom"
+disk="${LOOM_VM_DISK:-$state_dir/loom-installer.qcow2}"
+
+case "$disk" in
+  /dev|/dev/*)
+    printf '%s\n' "Refusing host block-device path: $disk" >&2
+    exit 2
+    ;;
+esac
+
+if [[ ! -f "$disk" ]]; then
+  printf '%s\n' "No installed VM disk exists at: $disk" >&2
+  printf '%s\n' "Launch nix run .#loom-installer-vm first, or set LOOM_VM_DISK." >&2
+  exit 2
+fi
+
+printf 'Installed VM disk: %s\n' "$disk"
+
+case "${LOOM_VM_DISPLAY:-gtk}" in
+  gtk)
+    display_args=(-display gtk)
+    ;;
+  vnc)
+    vnc_display="${LOOM_VM_VNC_DISPLAY:-1}"
+    [[ "$vnc_display" =~ ^[0-9]+$ ]] || {
+      printf '%s\n' "LOOM_VM_VNC_DISPLAY must be a numeric VNC display number." >&2
+      exit 2
+    }
+    display_args=(-display none -vnc "127.0.0.1:$vnc_display")
+    printf 'VNC listens only on 127.0.0.1:%s. Use SSH port forwarding to view it.\n' "$((5900 + vnc_display))"
+    ;;
+  *)
+    printf '%s\n' "LOOM_VM_DISPLAY must be gtk or vnc." >&2
+    exit 2
+    ;;
+esac
+
+args=(
+  -machine q35,accel=kvm:tcg
+  -m 6144
+  -smp 4
+  -cpu host
+  -device virtio-vga
+  "${display_args[@]}"
+  -device ich9-intel-hda -device hda-duplex
+  -drive "if=virtio,format=qcow2,file=$disk"
+  -boot order=c
+)
+
+if [[ ! -r /dev/kvm ]]; then
+  args=(-machine q35,accel=tcg -m 6144 -smp 4 -device virtio-vga "${display_args[@]}" -device ich9-intel-hda -device hda-duplex -drive "if=virtio,format=qcow2,file=$disk" -boot order=c)
+fi
+
+if [[ -f "@OVMF_CODE@" ]]; then
+  vars="${disk}.OVMF_VARS.fd"
+  if [[ ! -f "$vars" || ! -O "$vars" ]]; then
+    printf '%s\n' "Missing writable UEFI variable store: $vars" >&2
+    printf '%s\n' "Launch the installer runner with this same disk first." >&2
+    exit 2
+  fi
+  if [[ ! -w "$vars" ]]; then
+    chmod u+rw "$vars" || {
+      printf '%s\n' "UEFI variable store is not writable: $vars" >&2
+      exit 2
+    }
+  fi
+  args+=( -drive "if=pflash,format=raw,readonly=on,file=@OVMF_CODE@" -drive "if=pflash,format=raw,file=$vars" )
+fi
+
+exec qemu-system-x86_64 "${args[@]}"

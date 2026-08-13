@@ -67,5 +67,11 @@ in
 
     security.sudo.wheelNeedsPassword = mkDefault true;
     services.openssh.enable = false;
+
+    # The installed configuration is a pinned flake and must remain rebuildable.
+    nix.settings.experimental-features = [
+      "nix-command"
+      "flakes"
+    ];
   };
 }
