@@ -1,0 +1,13 @@
+# Nix build result links and VM state
+result
+result-*
+*.qcow2
+*.qcow2.*
+*.pid
+serial.log
+loom-qemu-*.serial.log
+
+# Local editor and test artifacts
+.direnv/
+.envrc
+.pytest_cache/

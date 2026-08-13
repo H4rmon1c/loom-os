@@ -1,0 +1,54 @@
+{ nixpkgs }:
+import "${nixpkgs}/nixos/tests/make-test-python.nix" (
+  { ... }:
+  {
+    name = "loom-smoke";
+
+    nodes.machine =
+      { lib, ... }:
+      {
+        imports = [ ../modules ];
+
+        # The upstream test network reserves the `machine` hostname.
+        networking.hostName = lib.mkOverride 900 "machine";
+
+        loom = {
+          enable = true;
+          profile = "desktop";
+          applications.flatpak.enable = true;
+        };
+
+        users.mutableUsers = false;
+        users.users.loom = {
+          isNormalUser = true;
+          description = "Loom smoke-test user";
+          extraGroups = [
+            "wheel"
+            "networkmanager"
+          ];
+          initialPassword = "loom";
+        };
+
+        virtualisation = {
+          memorySize = 4096;
+          diskSize = 8192;
+        };
+
+        system.stateVersion = "26.05";
+      };
+
+    testScript = ''
+      machine.start()
+      machine.wait_for_unit("graphical.target")
+      machine.wait_for_unit("display-manager.service")
+      machine.wait_for_unit("NetworkManager.service")
+      machine.succeed("systemctl --global is-enabled pipewire.socket")
+      machine.succeed("getent passwd loom")
+      machine.succeed("test -x \"$(command -v firefox)\"")
+      machine.succeed("test -f /run/current-system/sw/share/applications/firefox.desktop")
+      machine.succeed("test -x \"$(command -v flatpak)\"")
+      machine.fail("systemctl is-active --quiet sshd.service")
+      machine.succeed("! systemctl cat getty@tty1.service | grep -F -- '--autologin root'")
+    '';
+  }
+) { system = "x86_64-linux"; }
