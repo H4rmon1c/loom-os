@@ -11,6 +11,9 @@ loom-qemu-*.serial.log
 .loom-vm-state/
 *.fd
 
+# Rust build artifacts
+**/target/
+
 # Local editor and test artifacts
 .direnv/
 .envrc
