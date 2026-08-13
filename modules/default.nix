@@ -7,5 +7,6 @@
     ./gaming.nix
     ./recovery.nix
     ./release.nix
+    ./experience.nix
   ];
 }

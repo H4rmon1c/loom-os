@@ -1,25 +1,25 @@
 # Loom architecture
 
-## NixOS modules and profiles
+## Typed system boundary
 
-Loom is a set of NixOS modules with typed settings beneath `loom.*`. `modules/core.nix` supplies profile defaults; the desktop, applications, gaming, recovery, and release modules each own their small portion of the configuration. Profiles remain `minimal`, `desktop`, and `gaming`. A future assistant must translate approved typed actions into this trusted option surface; arbitrary Nix and root shell commands remain out of scope.
+Loom uses NixOS modules and typed `loom.*` options. Profiles remain `minimal`, `desktop`, and `gaming`; only desktop-enabled profiles select the consumer desktop experience. The future assistant remains outside this release and has no authority here.
 
-## Release identity
+## Desktop defaults without user-policy enforcement
 
-`VERSION` is the single authoritative Loom version. `modules/release.nix` reads it and configures the supported NixOS distribution-identity options: Loom has `NAME=Loom`, `ID=loom`, a Loom generation label, and `LOOM_VERSION` in `/etc/os-release`. It truthfully retains its upstream ancestry with `ID_LIKE=nixos` and `NIXOS_ANCESTRY=NixOS`. `/etc/loom-release` is a compact machine-readable identity file.
+`modules/experience.nix` packages a small set of Plasma defaults. `/etc/xdg/kdeglobals` provides system KConfig defaults, while `/etc/skel/.config/` provides the initial panel, pinned applications, double-click behavior, dark color scheme, and wallpaper for accounts created by Calamares. This is copied once at account creation. Loom never reapplies it at login or activation, so user changes to panels, themes, wallpapers, shortcuts, widgets, and notifications persist independently of system generations.
 
-## Installer handoff
+## Branding and Welcome packages
 
-The Plasma 6 ISO imports NixOS’s supported Calamares graphical installer module. Upstream Calamares normally generates a generic `/etc/nixos/configuration.nix`, which would not retain Loom’s modules or flake. Loom therefore puts a pinned payload on the ISO and narrowly patches the Calamares NixOS extension immediately after it generates target hardware and user configuration, before `nixos-install` runs.
+`pkgs/loom-branding` packages original editable SVG branding assets. `pkgs/loom-welcome` is a local Qt 6/QML application with normal desktop and AppStream metadata. Neither package downloads content during its build.
 
-The payload replaces the generic entry point with an editable `/etc/nixos/configuration.nix`, copies `flake.nix`, the pinned `flake.lock`, `VERSION`, and Loom modules into `/etc/nixos`, and preserves Calamares’s generated selections in `installer-generated.nix`. `hardware-configuration.nix` remains the target-specific file produced by `nixos-generate-config`. The installed flake therefore uses only local editable files and a locked Nixpkgs input; it does not reference the original checkout, a developer home directory, or the detached ISO.
+Welcome has a deliberately small process allowlist: KDE System Settings, Discover, and the Flatpak executable. Their paths are substituted from the Nix store at build time. The Flatpak action has a fixed user-level remote name and URL; no shell, root access, arbitrary executable, URL, or command input is present.
 
-The installed entry point imports the generated hardware file, the preserved Calamares settings, and the trusted local Loom module. This is also the future location for deliberate typed Loom configuration actions.
+## First-run and Flatpak state
 
-## Privilege separation
+The system installs an XDG autostart entry. On autostart, Welcome reads its own per-user INI file beneath the XDG configuration location. It shows again until Finish writes completion. A user may request another automatic presentation or open it manually from the launcher. One user’s state cannot affect another’s.
 
-The live graphical installer has automatic login and broad wheel authorization because it is privileged installation media. Those settings are not copied into the payload. The installed configuration uses ordinary Calamares-created users, password-required wheel sudo, no installer automatic login, no demo credential, and no SSH. The QEMU development host’s `loom/loom` account remains confined to `hosts/qemu`.
+Flathub is absent by default. After explicit confirmation, Welcome runs only `flatpak remote-add --user --if-not-exists` for the reviewed official Flathub URL. This changes no Loom system configuration and installs no application.
 
-## Recovery
+## Installer handoff and identity
 
-Loom uses normal NixOS generations and bootloader retention. An older generation can be selected at boot or made current with `nixos-rebuild switch --rollback`. This only rolls back declarative system state; it does not restore user data or other mutable state.
+The ISO carries a pinned editable Loom flake, copied modules, and generated target hardware configuration into `/etc/nixos`. The release module derives Loom identity from `VERSION`, retaining NixOS provenance with `ID_LIKE=nixos` and `NIXOS_ANCESTRY=NixOS`. Installer privileges remain confined to installer media; installed systems have ordinary password-required administration and no SSH.

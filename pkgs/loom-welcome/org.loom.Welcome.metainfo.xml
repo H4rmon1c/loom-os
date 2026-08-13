@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.loom.Welcome</id>
+  <name>Loom Welcome</name>
+  <summary>Get started with the Loom desktop</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="org.loom"><name>Loom</name></developer>
+  <url type="homepage">https://github.com/H4rmon1c/loom-os</url>
+  <description><p>Loom Welcome is a local first-run guide for the Loom desktop. It explains privacy, applications, recovery, and optional user-level Flatpak onboarding without requiring root access or an account.</p></description>
+  <launchable type="desktop-id">loom-welcome.desktop</launchable>
+  <provides><binary>loom-welcome</binary></provides>
+  <content_rating type="oars-1.1"/>
+  <releases><release version="0.0.3-dev" date="2026-08-13"/></releases>
+</component>

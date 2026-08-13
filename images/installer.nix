@@ -6,14 +6,16 @@
 }:
 let
   loomPayload = pkgs.runCommand "loom-installer-payload" { } ''
-    mkdir -p "$out/modules"
+    mkdir -p "$out/modules" "$out/pkgs" "$out/assets"
+    cp -R ${../pkgs}/. "$out/pkgs/"
+    cp -R ${../assets}/. "$out/assets/"
     cp ${../installer-payload/configuration.nix} "$out/configuration.nix"
     cp ${../installer-payload/flake.nix} "$out/flake.nix"
     cp ${../flake.lock} "$out/flake.lock"
     cp ${../VERSION} "$out/VERSION"
     cp ${../modules/default.nix} ${../modules/core.nix} ${../modules/desktop.nix} \
       ${../modules/applications.nix} ${../modules/gaming.nix} ${../modules/recovery.nix} \
-      ${../modules/release.nix} "$out/modules/"
+      ${../modules/release.nix} ${../modules/experience.nix} "$out/modules/"
   '';
 
   installLoomConfiguration = pkgs.writeShellApplication {

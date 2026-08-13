@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Loom Welcome
+Comment=Get started with Loom
+Exec=loom-welcome
+Icon=org.loom.Welcome
+Categories=Settings;
+StartupNotify=true
