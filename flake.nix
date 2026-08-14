@@ -12,6 +12,8 @@
       loomWelcome = pkgs.callPackage ./pkgs/loom-welcome { };
       loomBranding = pkgs.callPackage ./pkgs/loom-branding { };
       loomAssistantCore = pkgs.callPackage ./pkgs/loom-assistant-core { };
+      loomProviderFake = pkgs.callPackage ./pkgs/loom-assistant-core { package = "loom-provider-fake"; };
+      loomProviderReplay = pkgs.callPackage ./pkgs/loom-assistant-core { package = "loom-provider-replay"; };
       mkLoomSystem =
         module:
         lib.nixosSystem {
@@ -65,6 +67,8 @@
         loom-welcome = loomWelcome;
         loom-branding = loomBranding;
         loom-assistant-core = loomAssistantCore;
+        loom-provider-fake = loomProviderFake;
+        loom-provider-replay = loomProviderReplay;
         loom-qemu-vm = self.nixosConfigurations.loom-qemu.config.system.build.vm;
         loom-installer-vm = installerVm;
         loom-installed-vm = installedVm;
