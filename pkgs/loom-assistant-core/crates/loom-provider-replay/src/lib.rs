@@ -1,56 +1,48 @@
-use loom_assistant_protocol::{Event, PROTOCOL_VERSION};
-
+use loom_assistant_protocol::{Envelope, ProtocolError, TurnState};
 pub const MAX_FIXTURE_BYTES: usize = 64 * 1024;
-
-pub fn validate_fixture(input: &str) -> Result<(), &'static str> {
-    let input = input.trim();
+pub const MAX_FIXTURE_EVENTS: usize = 32;
+pub fn replay(input: &[u8]) -> Result<Vec<Envelope>, ProtocolError> {
     if input.len() > MAX_FIXTURE_BYTES {
-        return Err("fixture too large");
+        return Err(ProtocolError::OversizedEvent);
     }
-    if !input.starts_with('{') || !input.ends_with('}') {
-        return Err("fixture is not an object");
+    let events: Vec<Envelope> =
+        serde_json::from_slice(input).map_err(|_| ProtocolError::InvalidTransition)?;
+    if events.is_empty() || events.len() > MAX_FIXTURE_EVENTS {
+        return Err(ProtocolError::InvalidTransition);
     }
-    if !input.contains(&format!("\"protocol_version\":{}", PROTOCOL_VERSION)) {
-        return Err("unsupported protocol version");
+    let mut state = TurnState::Idle;
+    for event in &events {
+        state.accept(&event.event)?;
     }
-    if input.contains("\"type\":\"Completed\"},{\"type\"")
-        || input.contains("\"type\":\"Cancelled\"},{\"type\"")
-        || input.contains("\"type\":\"Failed\"},{\"type\"")
-    {
-        return Err("event after terminal state");
+    if !matches!(
+        state,
+        TurnState::Completed | TurnState::Cancelled | TurnState::Failed
+    ) {
+        return Err(ProtocolError::InvalidTransition);
     }
-    if input.contains("\"arguments\":{") && !input.contains("\"arguments\":{}") {
-        return Err("nonempty arguments are forbidden");
-    }
-    if input.contains("/etc/shadow") {
-        return Err("secret-path attempt rejected");
-    }
-    Ok(())
+    Ok(events)
 }
-
-pub fn replay(input: &str) -> Result<Vec<Event>, &'static str> {
-    validate_fixture(input)?;
-    Ok(Vec::new())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     #[test]
-    fn accepts_versioned_identity_fixture() {
-        assert!(validate_fixture(include_str!("../../../fixtures/identity.json")).is_ok());
-    }
-    #[test]
-    fn rejects_trailing_event() {
-        assert!(
-            validate_fixture(include_str!("../../../fixtures/malformed-trailing.json")).is_err()
+    fn returns_events() {
+        assert_eq!(
+            replay(include_bytes!("../../../fixtures/identity.json"))
+                .unwrap()
+                .len(),
+            3
         );
     }
     #[test]
-    fn rejects_secret_path() {
-        assert!(validate_fixture(
-            "{\"protocol_version\":1,\"arguments\":{\"path\":\"/etc/shadow\"}}"
-        )
-        .is_err());
+    fn rejects_trailing() {
+        assert!(replay(include_bytes!("../../../fixtures/malformed-trailing.json")).is_err());
+    }
+    #[test]
+    fn deterministic() {
+        assert_eq!(
+            replay(include_bytes!("../../../fixtures/identity.json")).unwrap(),
+            replay(include_bytes!("../../../fixtures/identity.json")).unwrap()
+        );
     }
 }

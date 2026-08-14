@@ -1,1 +1,5 @@
-{"protocol_version":1,"scenario":"identity","events":[{"type":"Started","turn_id":"fixture-identity"},{"type":"ToolRequest","tool_call_id":"fixture-call-1","capability":"get_loom_identity","arguments":{}},{"type":"TextDelta","text":"Identity evidence was collected."},{"type":"Completed"}]}
+[
+  {"protocol_version":1,"provider":"replay","event_id":"e1","type":"Started","turn_id":"t1"},
+  {"protocol_version":1,"provider":"replay","event_id":"e2","type":"ToolRequest","turn_id":"t1","tool_call_id":"c1","capability":"get_loom_identity","arguments":{}},
+  {"protocol_version":1,"provider":"replay","event_id":"e3","type":"Completed","turn_id":"t1"}
+]
