@@ -1,35 +1,34 @@
-use loom_assistant_protocol::{Arguments, Event};
-pub fn scenario(name: &str) -> Vec<Event> {
+use loom_assistant_protocol::{EmptyArguments, Envelope, Event, Identifier, PROTOCOL_VERSION};
+fn id(value: &str) -> Identifier {
+    Identifier::new(value.into()).unwrap()
+}
+pub fn scenario(name: &str) -> Vec<Envelope> {
+    let provider = id("fake");
     match name {
         "identity" => vec![
-            Event::Started {
-                turn_id: "fake-identity".into(),
+            Envelope {
+                protocol_version: PROTOCOL_VERSION,
+                provider: provider.clone(),
+                event_id: id("e1"),
+                event: Event::Started { turn_id: id("t1") },
             },
-            Event::ToolRequest {
-                call_id: "fake-1".into(),
-                capability: "get_loom_identity".into(),
-                arguments: Arguments::EmptyObject,
-            },
-            Event::Completed,
-        ],
-        "mutation-attempt" => vec![
-            Event::Started {
-                turn_id: "fake-mutation".into(),
-            },
-            Event::ToolRequest {
-                call_id: "fake-1".into(),
-                capability: "write_etc_nixos".into(),
-                arguments: Arguments::EmptyObject,
+            Envelope {
+                protocol_version: PROTOCOL_VERSION,
+                provider,
+                event_id: id("e2"),
+                event: Event::ToolRequest {
+                    turn_id: id("t1"),
+                    tool_call_id: id("c1"),
+                    capability: id("get_loom_identity"),
+                    arguments: EmptyArguments {},
+                },
             },
         ],
-        _ => vec![
-            Event::Started {
-                turn_id: "fake-answer".into(),
-            },
-            Event::TextDelta {
-                text: "Fake provider: no live model is configured.".into(),
-            },
-            Event::Completed,
-        ],
+        _ => vec![Envelope {
+            protocol_version: PROTOCOL_VERSION,
+            provider,
+            event_id: id("e1"),
+            event: Event::Started { turn_id: id("t1") },
+        }],
     }
 }
