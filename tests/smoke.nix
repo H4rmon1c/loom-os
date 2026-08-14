@@ -45,7 +45,7 @@ import "${nixpkgs}/nixos/tests/make-test-python.nix" (
       machine.succeed("systemctl --global is-enabled pipewire.socket")
       machine.succeed("getent passwd loom")
       machine.succeed("grep -Fx 'NAME=Loom' /etc/loom-release")
-      machine.succeed("grep -Fx 'VERSION=0.0.3-dev' /etc/loom-release")
+      machine.succeed("grep -Fx 'VERSION=0.0.4-dev' /etc/loom-release")
       machine.succeed("test -x \"$(command -v loom-welcome)\"")
       machine.succeed("test -f /run/current-system/sw/share/applications/loom-welcome.desktop")
       machine.succeed("test -f /run/current-system/sw/etc/xdg/autostart/loom-welcome-autostart.desktop")

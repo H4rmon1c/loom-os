@@ -13,7 +13,7 @@ assert
   ];
 assert
   config.environment.etc."loom-release".text
-  == "NAME=Loom\nVERSION=0.0.3-dev\nNIXOS_ANCESTRY=NixOS\n";
+  == "NAME=Loom\nVERSION=0.0.4-dev\nNIXOS_ANCESTRY=NixOS\n";
 assert config.loom.welcome.enable;
 assert config.loom.desktop.experience.enable;
 pkgs.runCommand "loom-release-identity" { } ''

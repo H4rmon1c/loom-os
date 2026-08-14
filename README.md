@@ -1,8 +1,8 @@
-# Loom 0.0.3-dev
+# Loom 0.0.4-dev
 
-Loom is a NixOS-based desktop for safe, AI-manageable workstations. **0.0.3 is under development and is not a release.** The verified installable baseline is [`v0.0.2`](https://github.com/H4rmon1c/loom-os/releases/tag/v0.0.2); `v0.0.1` remains the original reference-system baseline.
+Loom is a NixOS-based desktop for safe, AI-manageable workstations. **0.0.4 is under development and is not a release.** The verified installable baseline is [`v0.0.2`](https://github.com/H4rmon1c/loom-os/releases/tag/v0.0.2); `v0.0.1` remains the original reference-system baseline.
 
-0.0.3 adds an original dark Loom wallpaper, familiar mutable Plasma defaults, Loom Welcome, and explicit per-user Flathub onboarding. The AI assistant is planned for 0.0.4 and is not implemented.
+0.0.3 added an original dark Loom wallpaper, familiar mutable Plasma defaults, Loom Welcome, and explicit per-user Flathub onboarding. 0.0.4 currently contains only an early tested read-only assistant core; it has no graphical interface, live inference, provider adapter, or system mutation capability.
 
 ## Build and validation
 

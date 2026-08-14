@@ -1,5 +1,5 @@
 {
-  description = "Loom 0.0.2-dev: a declarative NixOS desktop reference system";
+  description = "Loom: a declarative NixOS desktop system";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
 
@@ -65,10 +65,6 @@
         loom-welcome = loomWelcome;
         loom-branding = loomBranding;
         loom-assistant-core = loomAssistantCore;
-        loom-provider-fake = loomAssistantCore;
-        loom-provider-replay = loomAssistantCore;
-        loom-provider-openai-compat = loomAssistantCore;
-        loom-provider-colibri = loomAssistantCore;
         loom-qemu-vm = self.nixosConfigurations.loom-qemu.config.system.build.vm;
         loom-installer-vm = installerVm;
         loom-installed-vm = installedVm;

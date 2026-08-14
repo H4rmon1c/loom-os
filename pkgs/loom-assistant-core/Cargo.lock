@@ -5,3 +5,24 @@ version = 4
 [[package]]
 name = "loom-assistant-core"
 version = "0.0.4-dev"
+dependencies = [
+ "loom-assistant-protocol",
+]
+
+[[package]]
+name = "loom-assistant-protocol"
+version = "0.0.4-dev"
+
+[[package]]
+name = "loom-provider-fake"
+version = "0.0.4-dev"
+dependencies = [
+ "loom-assistant-protocol",
+]
+
+[[package]]
+name = "loom-provider-replay"
+version = "0.0.4-dev"
+dependencies = [
+ "loom-assistant-protocol",
+]

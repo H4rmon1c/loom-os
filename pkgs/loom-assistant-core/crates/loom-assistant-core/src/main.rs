@@ -90,6 +90,10 @@ fn fake_events(scenario: &str) -> Vec<ProviderEvent> {
             },
         ],
         "cancelled" => vec![ProviderEvent::Started, ProviderEvent::Cancelled],
+        "provider-failure" => vec![
+            ProviderEvent::Started,
+            ProviderEvent::Failed("deterministic provider failure".into()),
+        ],
         _ => vec![
             ProviderEvent::Started,
             ProviderEvent::TextDelta("Fake provider: no live model is configured.".into()),
@@ -114,6 +118,7 @@ fn drive(scenario: &str) -> Result<Vec<Evidence>, String> {
             ProviderEvent::Cancelled => {
                 return Err("provider cancelled; no later tool execution permitted".into())
             }
+            ProviderEvent::Failed(message) => return Err(format!("provider failed: {message}")),
             _ => {}
         }
     }
@@ -158,5 +163,9 @@ mod tests {
     #[test]
     fn cancellation_has_no_tool() {
         assert!(drive("cancelled").is_err());
+    }
+    #[test]
+    fn provider_failure_remains_failure() {
+        assert!(drive("provider-failure").is_err());
     }
 }
