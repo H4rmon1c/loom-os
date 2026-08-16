@@ -1,14 +1,9 @@
+mod registry;
 use loom_assistant_protocol::{Envelope, Event, ProtocolError, TurnState};
+use registry::{find, Availability};
 use std::collections::BTreeSet;
 const MAX_EVENTS: usize = 32;
 const MAX_TOOL_CALLS: usize = 4;
-const CAPABILITIES: &[&str] = &[
-    "get_loom_identity",
-    "get_system_summary",
-    "get_current_generation",
-    "get_storage_summary",
-    "get_graphics_summary",
-];
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Fact {
     kind: String,
@@ -24,9 +19,16 @@ pub struct Evidence {
     truncated: bool,
 }
 fn observe(capability: &str, call: &str) -> Result<Evidence, ProtocolError> {
-    if !CAPABILITIES.contains(&capability) {
+    let metadata = find(capability)?;
+    if metadata.availability != Availability::Implemented {
         return Err(ProtocolError::InvalidTransition);
     }
+    let _metadata_contract = (
+        metadata.schema_version,
+        metadata.maximum_output_bytes,
+        metadata.sensitivity,
+        metadata.deterministic,
+    );
     let raw = match capability {
         "get_loom_identity" => {
             std::fs::read_to_string("/etc/loom-release").unwrap_or_else(|_| "unavailable".into())

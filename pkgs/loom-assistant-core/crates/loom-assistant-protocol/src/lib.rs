@@ -4,7 +4,7 @@ pub const PROTOCOL_VERSION: u16 = 1;
 pub const MAX_IDENTIFIER_BYTES: usize = 128;
 pub const MAX_EVENT_BYTES: usize = 16 * 1024;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(transparent)]
 pub struct Identifier(String);
 impl Identifier {
@@ -21,6 +21,18 @@ impl Identifier {
     }
     pub fn as_str(&self) -> &str {
         &self.0
+    }
+}
+// Custom deserialization ensures every identifier read from the wire is
+// validated by `Identifier::new` (non-empty, bounded length, allowed charset)
+// rather than being accepted verbatim by a derived transparent impl.
+impl<'de> Deserialize<'de> for Identifier {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        Identifier::new(value).map_err(serde::de::Error::custom)
     }
 }
 
@@ -93,8 +105,6 @@ impl Envelope {
         if value.protocol_version != PROTOCOL_VERSION {
             return Err(ProtocolError::UnsupportedVersion);
         }
-        Identifier::new(value.provider.0.clone())?;
-        Identifier::new(value.event_id.0.clone())?;
         Ok(value)
     }
 }
@@ -140,5 +150,14 @@ mod tests {
     #[test]
     fn version_rejected() {
         assert_eq!(Envelope::parse(br#"{"protocol_version":2,"provider":"fake","event_id":"e1","type":"Started","turn_id":"t1"}"#), Err(ProtocolError::UnsupportedVersion));
+    }
+    #[test]
+    fn deserialized_identifiers_are_validated() {
+        // Every identifier read from the wire must pass `Identifier::new`.
+        // The outer provider/event_id and the nested turn_id are all covered.
+        assert!(Envelope::parse(br#"{"protocol_version":1,"provider":"","event_id":"e1","type":"Started","turn_id":"t1"}"#).is_err());
+        assert!(Envelope::parse(br#"{"protocol_version":1,"provider":"fake","event_id":"e1","type":"Started","turn_id":""}"#).is_err());
+        assert!(Envelope::parse(br#"{"protocol_version":1,"provider":"fake","event_id":"bad space","type":"Started","turn_id":"t1"}"#).is_err());
+        assert!(Envelope::parse(br#"{"protocol_version":1,"provider":"fake","event_id":"e1","type":"Started","turn_id":"t1"}"#).is_ok());
     }
 }

@@ -1,0 +1,19 @@
+{
+  "fixture_version": 1,
+  "events": [
+    {
+      "protocol_version": 1,
+      "provider": "replay",
+      "event_id": "event-1",
+      "type": "Started",
+      "turn_id": "turn-1"
+    },
+    {
+      "protocol_version": 1,
+      "provider": "replay",
+      "event_id": "event-2",
+      "type": "Completed",
+      "turn_id": "turn-2"
+    }
+  ]
+}

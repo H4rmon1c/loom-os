@@ -1,1 +1,0 @@
-{"protocol_version":1,"scenario":"negative","events":[{"type":"Completed"},{"type":"TextDelta","text":"must be rejected"}]}

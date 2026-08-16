@@ -1,1 +1,0 @@
-{"protocol_version":1,"scenario":"identity","events":[{"type":"Started","turn_id":"fixture-identity"},{"type":"ToolRequest","tool_call_id":"fixture-call-1","capability":"get_loom_identity","arguments":{}},{"type":"TextDelta","text":"Identity evidence was collected."},{"type":"Completed"}]}

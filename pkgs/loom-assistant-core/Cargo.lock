@@ -35,6 +35,8 @@ name = "loom-provider-replay"
 version = "0.0.4-dev"
 dependencies = [
  "loom-assistant-protocol",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

@@ -11,7 +11,21 @@ In progress: familiar Plasma defaults, restrained Loom branding, Loom Welcome, a
 
 ## 0.0.4
 
-Read-only diagnostics and assistant shell with no mutation authority.
+0.0.4 is delivered as narrow checkpoints.
+
+* **0.0.4-C — protocol-envelope hardening.** The provider-to-engine event stream
+  is versioned and strict: `Envelope` with `protocol_version`, Serde
+  serialization and deserialization, `deny_unknown_fields` on events and
+  arguments, bounded identifiers, rejection of unsupported protocol versions,
+  a maximum event count in the assistant core, and the five fixed read-only
+  capability names.
+* **0.0.4-D — deterministic replay.** The `loom-provider-replay` provider parses
+  real typed fixtures with Serde, validates complete turn ordering and identity,
+  returns actual parsed envelopes, rejects invalid arguments structurally, and
+  treats provider text as untrusted inert data. Replay is deterministic and has
+  no mutation authority.
+* **0.0.4-E — QML interface (next).** The first graphical assistant surface,
+  built on the deterministic replay core.
 
 ## Later work
 
