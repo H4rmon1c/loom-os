@@ -2,7 +2,37 @@
 
 ## Typed system boundary
 
-Loom uses NixOS modules and typed `loom.*` options. Profiles remain `minimal`, `desktop`, and `gaming`; only desktop-enabled profiles select the consumer desktop experience. The future assistant remains outside this release and has no authority here.
+Loom uses NixOS modules and typed `loom.*` options. Profiles remain `minimal`, `desktop`, and `gaming`; only desktop-enabled profiles select the consumer desktop experience. The assistant is a read-only replay shell with no authority here.
+
+## Assistant: deterministic replay shell
+
+`loom-assistant` (`pkgs/loom-assistant-ui`) is a native Qt 6/QML desktop
+application. It presents a conversation timeline and an activity panel, runs
+fixed demonstration scenarios, and shows the replay provider's terminal state.
+It is a graphical shell over `loom-provider-replay`, which remains the
+authoritative protocol validator.
+
+The Qt backend launches the replay provider through `QProcess` with the exact
+Nix store executable path supplied at build time, a fixed argument array
+(`--ui-json <fixture>`), no shell, no command-string construction, a short
+timeout, bounded stdout and stderr, and typed failure handling. A scenario index
+maps to a fixed packaged fixture path; user or provider text never becomes a
+filesystem path or process argument. The provider emits machine-readable JSON
+only after full replay validation succeeds, using a versioned schema
+(`schema_version`, `provider`, `turn_id`, `terminal_state`, `event_count`,
+validated display events) with no unbounded raw fixture content.
+
+The QML surface renders every provider-controlled string with
+`textFormat: Text.PlainText`, so provider text is inert data and is never
+interpreted as HTML, Markdown, links, or executable rich text. The window shows
+`Replay mode` and `Read-only` badges and a permanent notice that no model is
+connected and no system changes can be made.
+
+On NixOS, `loom.assistant.enable` (default off) installs `loom-assistant` and
+the replay provider into the desktop profile. It requires `loom.desktop.enable`,
+does not autostart, and adds no system service, socket, root helper, polkit
+rule, or network listener. The QEMU development host enables it so the interface
+is available from the Plasma application launcher.
 
 ## Desktop defaults without user-policy enforcement
 

@@ -24,8 +24,12 @@ In progress: familiar Plasma defaults, restrained Loom branding, Loom Welcome, a
   returns actual parsed envelopes, rejects invalid arguments structurally, and
   treats provider text as untrusted inert data. Replay is deterministic and has
   no mutation authority.
-* **0.0.4-E — QML interface (next).** The first graphical assistant surface,
-  built on the deterministic replay core.
+* **0.0.4-E — graphical replay interface.** `loom-assistant` is a native Qt 6/QML
+  shell (package `pkgs/loom-assistant-ui`) that runs fixed demonstration
+  scenarios through `loom-provider-replay --ui-json`. It has no live language
+  model, no network provider, no arbitrary prompt execution, no mutation
+  authority, no privileged broker, no automatic system repair, and makes no
+  formal verification claim. All provider text is rendered as inert plain text.
 
 ## Later work
 

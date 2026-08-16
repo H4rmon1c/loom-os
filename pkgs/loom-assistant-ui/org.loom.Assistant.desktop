@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Loom Assistant
+Comment=Local replay-mode assistant (no model connected)
+Exec=loom-assistant
+Icon=org.loom.Assistant
+Categories=Utility;
+StartupNotify=true

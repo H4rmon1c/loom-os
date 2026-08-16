@@ -6,6 +6,7 @@
     enable = true;
     profile = "desktop";
     applications.flatpak.enable = true;
+    assistant.enable = true;
   };
 
   networking.hostName = "loom-qemu";

@@ -2,7 +2,7 @@
 
 Loom is a NixOS-based desktop for safe, AI-manageable workstations. **0.0.4 is under development and is not a release.** The verified installable baseline is [`v0.0.2`](https://github.com/H4rmon1c/loom-os/releases/tag/v0.0.2); `v0.0.1` remains the original reference-system baseline.
 
-0.0.3 added an original dark Loom wallpaper, familiar mutable Plasma defaults, Loom Welcome, and explicit per-user Flathub onboarding. 0.0.4 currently contains only an early tested read-only assistant core; it has no graphical interface, live inference, provider adapter, or system mutation capability.
+0.0.3 added an original dark Loom wallpaper, familiar mutable Plasma defaults, Loom Welcome, and explicit per-user Flathub onboarding. 0.0.4 added a tested read-only assistant core (0.0.4-C hardening, 0.0.4-D deterministic replay) and the native QML graphical replay shell (0.0.4-E). 0.0.4-E has no live inference, network provider, or system mutation capability.
 
 ## Build and validation
 
@@ -11,8 +11,49 @@ export NIX_CONFIG="experimental-features = nix-command flakes"
 nix flake check -L
 nix build -L .#packages.x86_64-linux.loom-welcome
 nix build -L .#packages.x86_64-linux.loom-branding
+nix build -L .#packages.x86_64-linux.loom-provider-replay
+nix build -L .#packages.x86_64-linux.loom-assistant
 nix build -L .#packages.x86_64-linux.loom-qemu-vm
 nix build -L .#nixosConfigurations.loom-installer.config.system.build.isoImage
+```
+
+## Assistant (0.0.4-E)
+
+`loom-assistant` is a native Qt 6/QML shell that runs fixed demonstration
+scenarios through the deterministic `loom-provider-replay` validator. It is a
+safe, honest graphical shell only:
+
+* **no live language model** — no model is connected;
+* **no network provider** — fully offline;
+* **no arbitrary prompt execution** — scenarios come from a fixed compile-time
+  whitelist of packaged fixtures;
+* **no mutation authority** — responses are read-only replay;
+* **no privileged broker, automatic system repair, or formal verification claim.**
+
+All provider-controlled text is rendered as inert plain text
+(`textFormat: Text.PlainText`). The window shows `Replay mode` and `Read-only`
+badges and a permanent notice explaining that no model is connected and no
+system changes can be made.
+
+Build and run it:
+
+```console
+nix build -L .#packages.x86_64-linux.loom-assistant
+nix run .#loom-assistant
+```
+
+Headless self-test (loads the QML module, runs a fixed scenario, verifies a
+non-empty validated event model and a terminal state, then exits):
+
+```console
+QT_QPA_PLATFORM=offscreen nix run .#loom-assistant -- --self-test
+```
+
+The QEMU development VM enables `loom.assistant.enable`, so the assistant is
+available from the Plasma application launcher inside `loom-qemu`:
+
+```console
+nix run .#loom-qemu-vm
 ```
 
 ## Desktop VM
@@ -73,4 +114,4 @@ sudo nixos-rebuild build --flake /etc/nixos#loom
 - The 0.0.3 first-login panel and installer UX still require manual release-gate verification.
 - Flatpak application trust remains a user decision even when sandboxing is available.
 - QEMU without KVM is functional but slow.
-- Loom has no SSH service, automatic updates, assistant, privileged broker, or hardware support promise.
+- Loom has no SSH service, automatic updates, live assistant, privileged broker, or hardware support promise. The assistant is a read-only replay shell with no live inference.

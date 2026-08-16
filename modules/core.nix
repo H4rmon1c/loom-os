@@ -27,8 +27,6 @@ in
       default = "minimal";
       description = "The Loom profile from which feature defaults are derived.";
     };
-
-    assistant.enable = mkEnableOption "the future Loom assistant";
   };
 
   config = mkIf cfg.enable {

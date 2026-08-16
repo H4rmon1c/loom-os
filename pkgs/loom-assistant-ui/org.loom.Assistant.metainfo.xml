@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.loom.Assistant</id>
+  <name>Loom Assistant</name>
+  <summary>Local replay-mode assistant shell for Loom</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="org.loom"><name>Loom</name></developer>
+  <url type="homepage">https://github.com/H4rmon1c/loom-os</url>
+  <description><p>Loom Assistant is a read-only, offline demonstration shell. Responses come from deterministic local fixtures replayed by the loom-provider-replay validator. No language model is connected, no network provider is used, and no system changes can be made.</p></description>
+  <launchable type="desktop-id">org.loom.Assistant.desktop</launchable>
+  <provides><binary>loom-assistant</binary></provides>
+  <content_rating type="oars-1.1"/>
+  <releases><release version="0.0.4-dev" date="2026-08-16"/></releases>
+</component>

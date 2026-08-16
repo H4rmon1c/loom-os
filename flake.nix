@@ -13,7 +13,10 @@
       loomBranding = pkgs.callPackage ./pkgs/loom-branding { };
       loomAssistantCore = pkgs.callPackage ./pkgs/loom-assistant-core { };
       loomProviderFake = pkgs.callPackage ./pkgs/loom-assistant-core { package = "loom-provider-fake"; };
-      loomProviderReplay = pkgs.callPackage ./pkgs/loom-assistant-core { package = "loom-provider-replay"; };
+      loomProviderReplay = pkgs.callPackage ./pkgs/loom-assistant-core {
+        package = "loom-provider-replay";
+      };
+      loomAssistant = pkgs.callPackage ./pkgs/loom-assistant-ui { inherit loomProviderReplay; };
       mkLoomSystem =
         module:
         lib.nixosSystem {
@@ -69,6 +72,7 @@
         loom-assistant-core = loomAssistantCore;
         loom-provider-fake = loomProviderFake;
         loom-provider-replay = loomProviderReplay;
+        loom-assistant = loomAssistant;
         loom-qemu-vm = self.nixosConfigurations.loom-qemu.config.system.build.vm;
         loom-installer-vm = installerVm;
         loom-installed-vm = installedVm;
@@ -90,6 +94,11 @@
           program = "${installedVm}/bin/loom-installed-vm";
           meta.description = "Boot a previously installed Loom VM disk without the ISO";
         };
+        loom-assistant = {
+          type = "app";
+          program = "${loomAssistant}/bin/loom-assistant";
+          meta.description = "Launch the Loom Assistant graphical shell";
+        };
       };
 
       checks.${system} = {
@@ -108,6 +117,11 @@
         release-identity = import ./tests/release-identity.nix { inherit nixpkgs self; };
         installer-payload = import ./tests/installer-payload.nix { inherit pkgs; };
         smoke = import ./tests/smoke.nix { inherit nixpkgs; };
+        loom-assistant = pkgs.runCommand "loom-assistant-check" { } ''
+          QT_QPA_PLATFORM=offscreen ${loomAssistant}/bin/loom-assistant --self-test
+          test -f ${loomAssistant}/share/applications/org.loom.Assistant.desktop
+          touch $out
+        '';
       };
 
       formatter.${system} = pkgs.nixfmt;

@@ -1,0 +1,36 @@
+{
+  "fixture_version": 1,
+  "events": [
+    {
+      "protocol_version": 1,
+      "provider": "replay",
+      "event_id": "event-1",
+      "type": "Started",
+      "turn_id": "turn-1"
+    },
+    {
+      "protocol_version": 1,
+      "provider": "replay",
+      "event_id": "event-2",
+      "type": "ToolRequest",
+      "turn_id": "turn-1",
+      "tool_call_id": "call-1",
+      "capability": "get_current_generation",
+      "arguments": {}
+    },
+    {
+      "protocol_version": 1,
+      "provider": "replay",
+      "event_id": "event-3",
+      "type": "TextDelta",
+      "text": "The requested observation is unavailable in this build."
+    },
+    {
+      "protocol_version": 1,
+      "provider": "replay",
+      "event_id": "event-4",
+      "type": "Completed",
+      "turn_id": "turn-1"
+    }
+  ]
+}
