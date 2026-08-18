@@ -188,37 +188,80 @@ ApplicationWindow {
 
                 ListView {
                     id: timeline
+                    objectName: "timeline"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
-                    spacing: 8
+                    spacing: 10
+                    boundsBehavior: Flickable.StopAtBounds
                     model: backend.eventModel
                     ScrollBar.vertical: ScrollBar { }
 
                     delegate: Rectangle {
-                        width: timeline.width
+                        id: eventDelegate
+                        objectName: "timelineEvent"
+
+                        // Explicit width from the view and a nonzero height
+                        // derived from content, so delegates never overlap.
+                        width: ListView.view.width
+                        implicitHeight: contentColumn.implicitHeight + 24
+                        height: implicitHeight
                         color: panelAlt
                         radius: 6
 
-                        ColumnLayout {
-                            anchors.fill: parent
-                            anchors.margins: 10
-                            spacing: 4
+                        // Left accent bar distinguishing the event kind.
+                        Rectangle {
+                            width: 3
+                            anchors {
+                                left: parent.left
+                                top: parent.top
+                                bottom: parent.bottom
+                            }
+                            radius: 1
+                            color: eventAccent(modelData)
+                        }
 
-                            Label {
-                                text: eventTitle(modelData)
-                                color: eventTitleColor(modelData)
-                                font.bold: true
-                                font.pixelSize: 13
+                        ColumnLayout {
+                            id: contentColumn
+                            anchors {
+                                left: parent.left
+                                right: parent.right
+                                top: parent.top
+                                margins: 12
+                            }
+                            spacing: 6
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 8
+
+                                Label {
+                                    text: eventTitle(modelData)
+                                    color: eventTitleColor(modelData)
+                                    font.bold: true
+                                    font.pixelSize: 13
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                    // Provider-controlled text is inert plain text.
+                                    textFormat: Text.PlainText
+                                }
+
+                                Label {
+                                    text: eventKindLabel(modelData)
+                                    color: textBody
+                                    font.pixelSize: 11
+                                    textFormat: Text.PlainText
+                                }
                             }
 
                             Label {
-                                text: eventDetail(modelData)
+                                objectName: "timelineEventBody"
+                                Layout.fillWidth: true
                                 visible: eventDetail(modelData).length > 0
+                                text: eventDetail(modelData)
                                 color: textBody
                                 font.pixelSize: 13
                                 wrapMode: Text.WordWrap
-                                Layout.fillWidth: true
                                 // All provider-controlled text is rendered as inert plain text.
                                 textFormat: Text.PlainText
                             }
@@ -286,24 +329,53 @@ ApplicationWindow {
 
                 Button {
                     id: runButton
+                    objectName: "runButton"
                     Layout.fillWidth: true
                     text: "Run demonstration"
                     enabled: !backend.busy
                     onClicked: backend.runScenario(scenarioList.currentIndex)
                     focusPolicy: Qt.StrongFocus
+
+                    contentItem: Label {
+                        text: runButton.text
+                        color: runButton.enabled ? bg : "#9aa7b5"
+                        font.pixelSize: 13
+                        font.bold: true
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        textFormat: Text.PlainText
+                    }
+                    background: Rectangle {
+                        implicitWidth: 120
+                        implicitHeight: 36
+                        radius: 6
+                        color: !runButton.enabled ? "#22303c"
+                             : runButton.down ? "#8fd8c9"
+                             : runButton.activeFocus ? "#c9f5ec"
+                             : runButton.hovered ? "#c9f5ec"
+                             : accent
+                        border.color: runButton.activeFocus ? textPrimary : "transparent"
+                        border.width: runButton.activeFocus ? 2 : 0
+                    }
                 }
 
-                TextField {
-                    id: promptField
+                Rectangle {
                     Layout.fillWidth: true
-                    enabled: false
-                    placeholderText: "Live inference is not connected yet."
-                    color: textBody
-                    placeholderTextColor: textBody
-                    background: Rectangle {
-                        color: panelAlt
-                        border.color: promptField.activeFocus ? accent : "transparent"
-                        radius: 4
+                    implicitHeight: liveInferenceLabel.implicitHeight + 16
+                    height: implicitHeight
+                    color: panelAlt
+                    radius: 6
+
+                    Label {
+                        id: liveInferenceLabel
+                        anchors.fill: parent
+                        anchors.margins: 8
+                        text: "Live inference is not connected in Loom 0.0.4."
+                        color: textBody
+                        font.pixelSize: 12
+                        wrapMode: Text.WordWrap
+                        verticalAlignment: Text.AlignVCenter
+                        textFormat: Text.PlainText
                     }
                 }
             }
@@ -339,6 +411,33 @@ ApplicationWindow {
         case "observation_status": return "Capability: " + e.capability + "  ·  Status: " + e.status + " (recorded, not executed in replay mode)";
         case "failed": return e.message;
         default: return "";
+        }
+    }
+
+    function eventKindLabel(e) {
+        switch (e.kind) {
+        case "started": return "started";
+        case "text": return "assistant";
+        case "observation_request": return "observation requested";
+        case "observation_status": return "observation result";
+        case "completed": return "completed";
+        case "cancelled": return "cancelled";
+        case "failed": return "failed";
+        default: return e.kind;
+        }
+    }
+
+    // Restrained accent used for the delegate's left bar and kind label.
+    function eventAccent(e) {
+        switch (e.kind) {
+        case "started": return terminalIdle;
+        case "text": return accent;
+        case "observation_request": return "#6aa9d9";
+        case "observation_status": return "#8fa3b8";
+        case "completed": return success;
+        case "cancelled": return terminalCancelled;
+        case "failed": return danger;
+        default: return terminalIdle;
         }
     }
 }

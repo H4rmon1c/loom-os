@@ -167,6 +167,22 @@ private slots:
     // A crafted "id" never becomes a path: only fixed ids map to fixtures.
     QCOMPARE(backend.scenarioFixture(0).contains(QStringLiteral("../../etc/passwd")), false);
   }
+
+  void rerunReplacesEventModel() {
+    Backend backend;
+    configure(backend);
+    // "Unavailable observation" yields five display events.
+    runScenario(backend, 2);
+    QCOMPARE(backend.errorMessage().isEmpty(), true);
+    QCOMPARE(backend.eventModel().size(), 5);
+    // Rerunning a different scenario replaces the old model instead of
+    // stacking duplicate events on top of it.
+    runScenario(backend, 0);
+    QCOMPARE(backend.errorMessage().isEmpty(), true);
+    QCOMPARE(backend.eventModel().size(), 3); // Started, text, Completed
+    QCOMPARE(backend.eventModel().at(0).toMap().value("kind").toString(),
+             QStringLiteral("started"));
+  }
 };
 
 QTEST_GUILESS_MAIN(TestBackend)
