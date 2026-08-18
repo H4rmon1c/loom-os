@@ -1,6 +1,6 @@
 # Loom threat model
 
-Model output is untrusted. Loom 0.0.3 has no assistant, inference, broker, arbitrary command interface, or arbitrary Nix editor. Flake inputs remain pinned and the installed flake does not depend on an unauthenticated mutable remote.
+Model output is untrusted. Loom 0.0.5 ships a read-only replay and local-diagnostics assistant, but it has no live assistant, inference, broker, arbitrary command interface, or arbitrary Nix editor. Flake inputs remain pinned and the installed flake does not depend on an unauthenticated mutable remote.
 
 ## Desktop and onboarding
 

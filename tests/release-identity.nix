@@ -5,14 +5,15 @@ let
 in
 assert config.system.nixos.distroName == "Loom";
 assert config.system.nixos.distroId == "loom";
-assert config.system.nixos.label == "loom-0.0.4";
+assert config.system.nixos.label == "loom-0.0.5-dev";
 assert
   config.nix.settings.experimental-features == [
     "nix-command"
     "flakes"
   ];
 assert
-  config.environment.etc."loom-release".text == "NAME=Loom\nVERSION=0.0.4\nNIXOS_ANCESTRY=NixOS\n";
+  config.environment.etc."loom-release".text
+  == "NAME=Loom\nVERSION=0.0.5-dev\nNIXOS_ANCESTRY=NixOS\n";
 assert config.loom.welcome.enable;
 assert config.loom.desktop.experience.enable;
 pkgs.runCommand "loom-release-identity" { } ''

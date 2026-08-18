@@ -1,0 +1,74 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  workflow-lint:
+    name: Workflow lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22
+        with:
+          determinate: false
+          diagnostic-endpoint: ""
+          extra-conf: |
+            experimental-features = nix-command flakes
+      - name: actionlint
+        run: nix develop -c actionlint
+      - name: shellcheck
+        run: nix develop -c shellcheck scripts/loom-installer-vm scripts/loom-installed-vm
+      - name: nixfmt check
+        run: git ls-files -z '*.nix' | xargs -0 nix develop -c nixfmt --check
+      - name: rustfmt check
+        run: nix develop -c cargo fmt --manifest-path pkgs/loom-assistant-core/Cargo.toml --all -- --check
+
+  rust:
+    name: Rust validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22
+        with:
+          determinate: false
+          diagnostic-endpoint: ""
+          extra-conf: |
+            experimental-features = nix-command flakes
+      - name: cargo test
+        run: nix develop -c cargo test --manifest-path pkgs/loom-assistant-core/Cargo.toml --workspace --locked
+      - name: cargo clippy
+        run: nix develop -c cargo clippy --manifest-path pkgs/loom-assistant-core/Cargo.toml --workspace --all-targets --locked -- -D warnings
+
+  nix:
+    name: Nix validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22
+        with:
+          determinate: false
+          diagnostic-endpoint: ""
+          extra-conf: |
+            experimental-features = nix-command flakes
+      - name: nix flake check
+        run: nix flake check -L

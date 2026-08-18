@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.5-dev
+
+* Continuous integration and release discipline (0.0.5-A): a reproducible,
+  read-only GitHub Actions workflow and an authoritative pinned Nix development
+  shell. No assistant capability or runtime behavior changes.
+
 ## 0.0.4
 
 * Added a tested read-only assistant core: protocol-envelope hardening (0.0.4-C).

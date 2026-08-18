@@ -1,4 +1,4 @@
-# Loom 0.0.4
+# Loom 0.0.5-dev
 
 Loom is a NixOS-based desktop for safe, AI-manageable workstations. 0.0.4
 shipped the read-only Loom Assistant through the 0.0.4-C (protocol-envelope
@@ -6,7 +6,9 @@ hardening), 0.0.4-D (deterministic replay), 0.0.4-E (native QML replay
 interface), and 0.0.4-F (live read-only diagnostics) checkpoints, and closed
 with a release-candidate audit (0.0.4-G). See `docs/releases/0.0.4.md` for the
 release notes and `docs/releases/0.0.4-audit.md` for the audit. Loom 0.0.4 has
-no live inference, network provider, or system mutation capability.
+no live inference, network provider, or system mutation capability. The 0.0.5
+development cycle adds a reproducible CI foundation and an authoritative pinned
+Nix development shell; see `docs/ci.md`.
 
 ## Build and validation
 

@@ -38,6 +38,7 @@ case "${LOOM_VM_DISPLAY:-gtk}" in
     ;;
 esac
 
+# shellcheck disable=SC2054
 args=(
   -machine q35,accel=kvm:tcg
   -m 6144
@@ -51,6 +52,7 @@ args=(
 )
 
 if [[ ! -r /dev/kvm ]]; then
+  # shellcheck disable=SC2054
   args=(-machine q35,accel=tcg -m 6144 -smp 4 -device virtio-vga "${display_args[@]}" -device ich9-intel-hda -device hda-duplex -drive "if=virtio,format=qcow2,file=$disk" -boot order=c)
 fi
 

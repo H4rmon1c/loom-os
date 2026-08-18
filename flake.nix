@@ -128,8 +128,18 @@
 
       formatter.${system} = pkgs.nixfmt;
 
+      # Authoritative development shell: CI and local developers get their
+      # tooling from the pinned nixpkgs input so that checks are reproducible.
       devShells.${system}.default = pkgs.mkShell {
-        packages = [ pkgs.nixfmt ];
+        packages = [
+          pkgs.rustc
+          pkgs.cargo
+          pkgs.rustfmt
+          pkgs.clippy
+          pkgs.nixfmt
+          pkgs.actionlint
+          pkgs.shellcheck
+        ];
       };
     };
 }
