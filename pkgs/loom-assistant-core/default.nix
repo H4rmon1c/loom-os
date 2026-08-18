@@ -1,7 +1,7 @@
 {
   lib,
   rustPlatform,
-  package ? "loom-assistant-core",
+  package ? "loom-assistant-cli",
 }:
 rustPlatform.buildRustPackage {
   pname = "loom-assistant-core";

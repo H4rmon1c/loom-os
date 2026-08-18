@@ -16,7 +16,9 @@
       loomProviderReplay = pkgs.callPackage ./pkgs/loom-assistant-core {
         package = "loom-provider-replay";
       };
-      loomAssistant = pkgs.callPackage ./pkgs/loom-assistant-ui { inherit loomProviderReplay; };
+      loomAssistant = pkgs.callPackage ./pkgs/loom-assistant-ui {
+        inherit loomProviderReplay loomAssistantCore;
+      };
       mkLoomSystem =
         module:
         lib.nixosSystem {

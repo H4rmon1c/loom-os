@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.0.4-dev
+
+* Added a tested read-only assistant core: protocol-envelope hardening (0.0.4-C).
+* Added deterministic replay of strict, versioned fixtures (0.0.4-D).
+* Added the native Qt 6/QML graphical replay shell (0.0.4-E).
+* Added live read-only diagnostics (0.0.4-F): a `System` mode (default) that
+  collects real local read-only diagnostics through `loom-assistant-core`, and a
+  `Replay Lab` mode that preserves deterministic replay. No live model, network
+  provider, arbitrary prompt, system mutation, or privileged broker.
+
 ## 0.0.3-dev
 
 * Added original Loom SVG branding assets and a dark desktop-default palette.

@@ -2,6 +2,7 @@
 members = [
   "crates/loom-assistant-protocol",
   "crates/loom-assistant-core",
+  "crates/loom-assistant-cli",
   "crates/loom-provider-fake",
   "crates/loom-provider-replay",
 ]

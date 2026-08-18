@@ -173,6 +173,141 @@ static int verifyWrapping(QQmlApplicationEngine &engine, Backend &backend,
   return 0;
 }
 
+// Run a diagnostic and wait until the backend is idle again.
+static bool runDiagnosticAndWait(Backend &backend, int index) {
+  backend.runDiagnostic(index);
+  if (backend.busy()) {
+    QEventLoop loop;
+    QObject::connect(&backend, &Backend::busyChanged, &loop, [&]() {
+      if (!backend.busy()) {
+        loop.quit();
+      }
+    });
+    loop.exec();
+  }
+  return backend.errorMessage().isEmpty();
+}
+
+// Locate the System view and its diagnostic fact rows.
+static QQuickItem *findSystemView(QQmlApplicationEngine &engine) {
+  QObject *root = engine.rootObjects().isEmpty() ? nullptr : engine.rootObjects().first();
+  return root ? root->findChild<QQuickItem *>(QStringLiteral("systemView")) : nullptr;
+}
+
+static QList<QQuickItem *> factRowItems(QQmlApplicationEngine &engine) {
+  QList<QQuickItem *> rows;
+  QObject *root = engine.rootObjects().isEmpty() ? nullptr : engine.rootObjects().first();
+  if (!root) {
+    return rows;
+  }
+  QQuickItem *factList = root->findChild<QQuickItem *>(QStringLiteral("factList"));
+  if (!factList) {
+    return rows;
+  }
+  const QVariant contentVar = factList->property("contentItem");
+  QQuickItem *content = contentVar.value<QQuickItem *>();
+  if (!content) {
+    return rows;
+  }
+  for (QQuickItem *child : content->childItems()) {
+    if (child->objectName() == QLatin1String("diagnosticFactRow")) {
+      rows.append(child);
+    }
+  }
+  // Sort by absolute map-to-scene Y so we can check for overlap.
+  std::sort(rows.begin(), rows.end(), [](QQuickItem *a, QQuickItem *b) {
+    const QPointF pa = a->mapToScene(QPointF(0, 0));
+    const QPointF pb = b->mapToScene(QPointF(0, 0));
+    return pa.y() < pb.y();
+  });
+  return rows;
+}
+
+// Verify that diagnostic fact rows never overlap and always have positive
+// height (long values wrap instead of overflowing or collapsing).
+static int verifyFactLayout(QQmlApplicationEngine &engine, Backend &backend,
+                            const char *label) {
+  QQuickItem *systemView = findSystemView(engine);
+  if (!systemView) {
+    fprintf(stderr, "selftest[%s]: system view not found\n", label);
+    return 1;
+  }
+  const QList<QQuickItem *> rows = factRowItems(engine);
+  const int factCount = backend.diagnosticFacts().size();
+  fprintf(stderr, "selftest[%s]: facts=%d rows=%d\n", label, factCount, int(rows.size()));
+  if (factCount > 0 && int(rows.size()) != factCount) {
+    fprintf(stderr, "selftest[%s]: fact row count %d != fact count %d\n", label,
+            int(rows.size()), factCount);
+    return 1;
+  }
+  double prevBottom = -1.0;
+  for (QQuickItem *row : rows) {
+    const double h = row->height();
+    const QPointF scene = row->mapToScene(QPointF(0, 0));
+    if (!(h > 0.0)) {
+      fprintf(stderr, "selftest[%s]: fact row height %f <= 0\n", label, h);
+      return 1;
+    }
+    if (prevBottom > 0.0 && scene.y() < prevBottom - 0.5) {
+      fprintf(stderr, "selftest[%s]: fact row y=%f overlaps previous bottom=%f\n",
+              label, scene.y(), prevBottom);
+      return 1;
+    }
+    prevBottom = scene.y() + h;
+  }
+  fprintf(stderr, "selftest[%s]: fact layout OK (%d rows)\n", label, int(rows.size()));
+  return 0;
+}
+
+// Verify the System mode surface: it is the default, all five diagnostic
+// actions are reachable, every diagnostic completes to a valid status without
+// crashing, and fact rows do not overlap.
+static int verifySystemMode(QQmlApplicationEngine &engine, Backend &backend) {
+  QObject *root = engine.rootObjects().first();
+
+  // System mode must be the default.
+  if (root->property("currentMode").toString() != QStringLiteral("system")) {
+    fprintf(stderr, "selftest: System mode is not the default\n");
+    return 1;
+  }
+
+  // All five fixed diagnostic actions must be reachable.
+  if (backend.capabilityModel().size() != 5) {
+    fprintf(stderr, "selftest: expected 5 diagnostics, got %d\n",
+            int(backend.capabilityModel().size()));
+    return 1;
+  }
+
+  // Run every diagnostic; each must complete to a valid status without
+  // crashing or freezing. On a non-NixOS host some are honestly unavailable.
+  for (int i = 0; i < 5; ++i) {
+    const QString cap = backend.diagnosticCapabilityAt(i);
+    if (cap.isEmpty()) {
+      fprintf(stderr, "selftest: diagnostic index %d has no capability\n", i);
+      return 1;
+    }
+    if (!runDiagnosticAndWait(backend, i)) {
+      fprintf(stderr, "selftest: diagnostic '%s' failed: '%s'\n", qPrintable(cap),
+              qPrintable(backend.errorMessage()));
+      return 1;
+    }
+    const QString status = backend.diagnosticStatus();
+    if (status != QStringLiteral("collected") && status != QStringLiteral("unavailable") &&
+        status != QStringLiteral("failed")) {
+      fprintf(stderr, "selftest: diagnostic '%s' invalid status '%s'\n", qPrintable(cap),
+              qPrintable(status));
+      return 1;
+    }
+    QCoreApplication::processEvents();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QCoreApplication::processEvents();
+    if (verifyFactLayout(engine, backend, "diag") != 0) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 // Self-test: load the QML module, run fixed replay scenarios offscreen, and
 // verify the timeline delegate geometry in the live QML object tree.
 static int selfTest(QGuiApplication &app) {
@@ -201,6 +336,32 @@ static int selfTest(QGuiApplication &app) {
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     QCoreApplication::processEvents();
   };
+
+  // System mode must load by default, expose all five diagnostics, and run
+  // each one to a valid status without crashing or freezing.
+  if (verifySystemMode(engine, backend) != 0) {
+    return 1;
+  }
+
+  // The timeline lives in the Replay Lab view, which is hidden while System is
+  // the active mode. Switch to Replay Lab before the timeline checks.
+  QObject *modeRoot = engine.rootObjects().first();
+  modeRoot->setProperty("currentMode", QStringLiteral("replay"));
+  flush();
+
+  // A clean mode switch (system -> replay) must lay the Replay Lab timeline out
+  // to a usable height, and switching away and back must not collapse it.
+  {
+    modeRoot->setProperty("currentMode", QStringLiteral("system"));
+    flush();
+    modeRoot->setProperty("currentMode", QStringLiteral("replay"));
+    flush();
+    QQuickItem *tl = findTimeline(engine);
+    if (!tl || !(tl->height() > 0.0)) {
+      fprintf(stderr, "selftest: replay timeline not laid out on mode switch\n");
+      return 1;
+    }
+  }
 
   // Scenario index 2 = "Unavailable observation" -> started, observation
   // requested, observation status, assistant text, completed (5 events).
@@ -267,6 +428,42 @@ static int selfTest(QGuiApplication &app) {
     return 1;
   }
   if (verifyAtSize("qemu-1024x768", 1024, 768) != 0) {
+    return 1;
+  }
+
+  // Switching modes must not duplicate model entries. Capture the event model
+  // size, switch away and back, and confirm the replay model is unchanged and
+  // the timeline still lays out correctly.
+  const int eventsBefore = backend.eventModel().size();
+  root->setProperty("currentMode", QStringLiteral("system"));
+  flush();
+  root->setProperty("currentMode", QStringLiteral("replay"));
+  flush();
+  if (backend.eventModel().size() != eventsBefore) {
+    fprintf(stderr, "selftest: mode switch duplicated replay events (%d -> %d)\n",
+            eventsBefore, int(backend.eventModel().size()));
+    return 1;
+  }
+  if (verifyTimelineLayout(engine, backend, "mode-switch") != 0) {
+    return 1;
+  }
+
+  // Responsive fact layout: the System view must also keep fact rows readable
+  // at the small and scaled viewports.
+  auto verifySystemAtSize = [&](const char *label, int width, int height) {
+    root->setProperty("currentMode", QStringLiteral("system"));
+    root->setProperty("width", width);
+    root->setProperty("height", height);
+    flush();
+    int rc = verifyFactLayout(engine, backend, label);
+    root->setProperty("currentMode", QStringLiteral("replay"));
+    flush();
+    return rc;
+  };
+  if (verifySystemAtSize("fact-min-size", 660, 520) != 0) {
+    return 1;
+  }
+  if (verifySystemAtSize("fact-1000x700", 1000, 700) != 0) {
     return 1;
   }
 

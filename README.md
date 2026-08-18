@@ -2,7 +2,7 @@
 
 Loom is a NixOS-based desktop for safe, AI-manageable workstations. **0.0.4 is under development and is not a release.** The verified installable baseline is [`v0.0.2`](https://github.com/H4rmon1c/loom-os/releases/tag/v0.0.2); `v0.0.1` remains the original reference-system baseline.
 
-0.0.3 added an original dark Loom wallpaper, familiar mutable Plasma defaults, Loom Welcome, and explicit per-user Flathub onboarding. 0.0.4 added a tested read-only assistant core (0.0.4-C hardening, 0.0.4-D deterministic replay) and the native QML graphical replay shell (0.0.4-E). 0.0.4-E has no live inference, network provider, or system mutation capability.
+0.0.3 added an original dark Loom wallpaper, familiar mutable Plasma defaults, Loom Welcome, and explicit per-user Flathub onboarding. 0.0.4 added a tested read-only assistant core (0.0.4-C hardening, 0.0.4-D deterministic replay), the native QML graphical replay shell (0.0.4-E), and live read-only diagnostics (0.0.4-F). 0.0.4-F has no live inference, network provider, or system mutation capability.
 
 ## Build and validation
 
@@ -17,23 +17,31 @@ nix build -L .#packages.x86_64-linux.loom-qemu-vm
 nix build -L .#nixosConfigurations.loom-installer.config.system.build.isoImage
 ```
 
-## Assistant (0.0.4-E)
+## Assistant (0.0.4-F)
 
-`loom-assistant` is a native Qt 6/QML shell that runs fixed demonstration
-scenarios through the deterministic `loom-provider-replay` validator. It is a
-safe, honest graphical shell only:
+`loom-assistant` is a native Qt 6/QML shell with two modes. **System** (the
+default) collects real local read-only diagnostics through the
+`loom-assistant-core` binary. **Replay Lab** runs fixed demonstration scenarios
+through the deterministic `loom-provider-replay` validator. It is a safe,
+honest graphical shell only:
 
 * **no live language model** — no model is connected;
 * **no network provider** — fully offline;
-* **no arbitrary prompt execution** — scenarios come from a fixed compile-time
-  whitelist of packaged fixtures;
-* **no mutation authority** — responses are read-only replay;
+* **no arbitrary prompt execution** — System actions are a fixed
+  compile-time whitelist of five read-only capabilities, and Replay scenarios
+  come from a fixed whitelist of packaged fixtures;
+* **no mutation authority** — diagnostics and replay are read-only;
 * **no privileged broker, automatic system repair, or formal verification claim.**
 
-All provider-controlled text is rendered as inert plain text
-(`textFormat: Text.PlainText`). The window shows `Replay mode` and `Read-only`
-badges and a permanent notice explaining that no model is connected and no
-system changes can be made.
+The five System capabilities are `loom-identity`, `system-summary`,
+`current-generation`, `storage-summary`, and `graphics-summary`. Every
+observation reads only fixed, allowlisted sources; no shell, `system()`, or
+`popen` is used. Results use a bounded, versioned JSON schema, and the window
+shows `Local diagnostics`, `Read-only`, and `No model connected`. A disabled
+prompt field reads `Live inference is not connected in Loom 0.0.4.`
+
+All backend-controlled text is rendered as inert plain text
+(`textFormat: Text.PlainText`).
 
 Build and run it:
 
@@ -42,7 +50,8 @@ nix build -L .#packages.x86_64-linux.loom-assistant
 nix run .#loom-assistant
 ```
 
-Headless self-test (loads the QML module, runs a fixed scenario, verifies a
+Headless self-test (loads the QML module, verifies both System and Replay modes
+render at several sizes and scale factors, runs a fixed scenario, verifies a
 non-empty validated event model and a terminal state, then exits):
 
 ```console
@@ -114,4 +123,4 @@ sudo nixos-rebuild build --flake /etc/nixos#loom
 - The 0.0.3 first-login panel and installer UX still require manual release-gate verification.
 - Flatpak application trust remains a user decision even when sandboxing is available.
 - QEMU without KVM is functional but slow.
-- Loom has no SSH service, automatic updates, live assistant, privileged broker, or hardware support promise. The assistant is a read-only replay shell with no live inference.
+- Loom has no SSH service, automatic updates, live assistant, privileged broker, or hardware support promise. The assistant is a read-only diagnostics and replay shell with no live inference.

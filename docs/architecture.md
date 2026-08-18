@@ -2,37 +2,62 @@
 
 ## Typed system boundary
 
-Loom uses NixOS modules and typed `loom.*` options. Profiles remain `minimal`, `desktop`, and `gaming`; only desktop-enabled profiles select the consumer desktop experience. The assistant is a read-only replay shell with no authority here.
+Loom uses NixOS modules and typed `loom.*` options. Profiles remain `minimal`, `desktop`, and `gaming`; only desktop-enabled profiles select the consumer desktop experience. The assistant is a read-only diagnostics and replay shell with no authority here.
 
-## Assistant: deterministic replay shell
+## Assistant: live read-only diagnostics and replay lab
 
 `loom-assistant` (`pkgs/loom-assistant-ui`) is a native Qt 6/QML desktop
-application. It presents a conversation timeline and an activity panel, runs
-fixed demonstration scenarios, and shows the replay provider's terminal state.
-It is a graphical shell over `loom-provider-replay`, which remains the
-authoritative protocol validator.
+application with two modes. **System** (the default) collects real local
+read-only diagnostics through the `loom-assistant-core` binary and renders them
+in a compact inspection layout. **Replay Lab** preserves the deterministic
+demonstration interface: a conversation timeline and activity panel running
+fixed scenarios through `loom-provider-replay`, the authoritative protocol
+validator. Both modes are safe and honest; neither has any live language model,
+network provider, arbitrary prompt execution, mutation authority, privileged
+broker, or formal verification claim. The window shows `Local diagnostics`,
+`Read-only`, and `No model connected`.
 
-The Qt backend launches the replay provider through `QProcess` with the exact
+The `System` view presents five fixed user-selected actions — Loom identity,
+System summary, Current generation, Storage, and Graphics. Selecting an action
+runs exactly one capability and renders its status, concise summary, fact rows,
+and truncation notice. The diagnostics are never presented as an AI-generated
+conversation.
+
+The `loom-assistant-core` library owns the diagnostics. The five capabilities
+are a closed typed Rust enum (`loom-identity`, `system-summary`,
+`current-generation`, `storage-summary`, `graphics-summary`); unknown names fail
+before any observation. Each observation reads only fixed, allowlisted sources
+(`/etc/loom-release`, `/etc/os-release`, `/proc/sys/kernel/*`,
+`/run/current-system`, `/nix/var/nix/profiles/system`, `/`, and
+`/sys/class/drm`). No shell, no `system()`, no `popen`, and no constructed
+command is used. Results use a bounded, versioned Serde schema
+(`schema_version`, `capability`, `status` of `collected`/`unavailable`/`failed`,
+a bounded `summary`, bounded typed `facts`, and `truncated`) with closed fact
+names. Unavailable or failed data is represented honestly.
+
+The Qt backend launches `loom-assistant-core` through `QProcess` with the exact
 Nix store executable path supplied at build time, a fixed argument array
-(`--ui-json <fixture>`), no shell, no command-string construction, a short
-timeout, bounded stdout and stderr, and typed failure handling. A scenario index
-maps to a fixed packaged fixture path; user or provider text never becomes a
-filesystem path or process argument. The provider emits machine-readable JSON
-only after full replay validation succeeds, using a versioned schema
-(`schema_version`, `provider`, `turn_id`, `terminal_state`, `event_count`,
-validated display events) with no unbounded raw fixture content.
+(`observe <capability> --json`), no shell, no command-string construction, a
+short timeout, bounded stdout and stderr, and strict JSON schema validation. A
+UI action index maps to a compile-time allowlisted capability; unknown indexes
+are rejected locally without starting a process. Diagnostic results are cleared
+before a new result is displayed. The replay provider is launched the same way
+with a fixed argument array (`--ui-json <fixture>`); a scenario index maps to a
+fixed packaged fixture path. User or provider text never becomes a filesystem
+path, capability, or process argument.
 
-The QML surface renders every provider-controlled string with
-`textFormat: Text.PlainText`, so provider text is inert data and is never
-interpreted as HTML, Markdown, links, or executable rich text. The window shows
-`Replay mode` and `Read-only` badges and a permanent notice that no model is
-connected and no system changes can be made.
+The QML surface renders every backend-controlled string with
+`textFormat: Text.PlainText`, so backend text is inert data and is never
+interpreted as HTML, Markdown, links, or executable rich text. A disabled prompt
+field shows `Live inference is not connected in Loom 0.0.4.` Switching modes
+does not duplicate the model.
 
-On NixOS, `loom.assistant.enable` (default off) installs `loom-assistant` and
-the replay provider into the desktop profile. It requires `loom.desktop.enable`,
-does not autostart, and adds no system service, socket, root helper, polkit
-rule, or network listener. The QEMU development host enables it so the interface
-is available from the Plasma application launcher.
+On NixOS, `loom.assistant.enable` (default off) installs `loom-assistant`, the
+assistant core, the replay provider, and the fixed replay fixtures into the
+desktop profile. It requires `loom.desktop.enable`, does not autostart, and adds
+no system service, socket, root helper, polkit rule, or network listener. The
+QEMU development host enables it so the interface is available from the Plasma
+application launcher.
 
 ## Desktop defaults without user-policy enforcement
 

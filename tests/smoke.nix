@@ -52,6 +52,7 @@ import "${nixpkgs}/nixos/tests/make-test-python.nix" (
       machine.succeed("test -f /run/current-system/sw/etc/xdg/autostart/loom-welcome-autostart.desktop")
       machine.succeed("test -x \"$(command -v loom-assistant)\"")
       machine.succeed("test -x \"$(command -v loom-provider-replay)\"")
+      machine.succeed("test -x \"$(command -v loom-assistant-core)\"")
       machine.succeed("test -f /run/current-system/sw/share/applications/org.loom.Assistant.desktop")
       machine.succeed("! test -f /run/current-system/sw/etc/xdg/autostart/org.loom.Assistant.desktop")
       machine.fail("flatpak remotes --user --columns=name | grep -Fx flathub")

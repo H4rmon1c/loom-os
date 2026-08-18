@@ -30,6 +30,21 @@ In progress: familiar Plasma defaults, restrained Loom branding, Loom Welcome, a
   model, no network provider, no arbitrary prompt execution, no mutation
   authority, no privileged broker, no automatic system repair, and makes no
   formal verification claim. All provider text is rendered as inert plain text.
+* **0.0.4-F — live read-only diagnostics.** The graphical assistant gains a
+  `System` mode (the default) that collects real local read-only diagnostics
+  through the `loom-assistant-core` binary and renders them as a compact
+  inspection layout. The five capabilities are a closed typed set
+  (`loom-identity`, `system-summary`, `current-generation`, `storage-summary`,
+  `graphics-summary`); every observation uses fixed, allowlisted sources; and
+  results use a bounded, versioned JSON schema. The deterministic replay
+  interface is preserved under a separate `Replay Lab` mode. There is still no
+  live language model, no network provider, no arbitrary prompt execution, no
+  mutation authority, and no privileged broker.
+
+0.0.4 is recommended to close with a **release audit** of the four delivered
+checkpoints (protocol hardening, deterministic replay, graphical replay shell,
+and live read-only diagnostics) rather than adding live inference to 0.0.4.
+Live inference is deferred to a later release after that audit.
 
 ## Later work
 

@@ -33,6 +33,32 @@ autostart and adds no system service, socket, root helper, polkit rule, sudo
 rule, or network listener. The replay fixtures are static, offline, and
 deterministic.
 
+### Live read-only diagnostics (0.0.4-F)
+
+The `System` mode reads real local state, so it adds a second, equally
+constrained surface. `loom-assistant-core` accepts only five closed typed
+capabilities (`loom-identity`, `system-summary`, `current-generation`,
+`storage-summary`, `graphics-summary`); unknown capability names fail before any
+observation. The CLI accepts only `observe <capability> --json` and rejects
+filesystem paths, command strings, executable names, environment-variable
+names, URLs, shell fragments, and arbitrary observation arguments. There is no
+shell invocation anywhere: no `system()`, no `popen()`, no `bash -c`, no
+`/bin/sh`, and no constructed command.
+
+Observations use only fixed, allowlisted sources. No unbounded raw command
+output, arbitrary file contents, environment variables, secrets, usernames,
+network addresses, serial numbers, or unrelated system data are exposed.
+`graphics-summary` bounds DRM entry count, bytes read, identifier length, and
+output facts; absent DRM is `unavailable`, never invented data.
+
+The Qt bridge launches `loom-assistant-core` with the exact Nix store path and a
+fixed argument array through `QProcess` — no shell, no command strings, bounded
+stdout/stderr, and a short timeout. A UI action index maps to a compile-time
+allowlisted capability; unknown indexes are rejected locally without starting a
+process. Malformed JSON, unsupported schema versions, unknown capabilities,
+invalid statuses, and oversized output are all rejected. Timeout and failure
+leave the UI usable. Diagnostic results are read-only; no mutation is possible.
+
 ## Installation and recovery
 
 Installer media is privileged and target disk selection is destructive. Installer-only automatic login and broad administrative access must not survive installation. NixOS rollback changes system configuration but does not restore personal data, application data, secrets, firmware, or other mutable state.
