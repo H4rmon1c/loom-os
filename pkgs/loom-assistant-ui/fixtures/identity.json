@@ -13,7 +13,7 @@
       "provider": "replay",
       "event_id": "event-2",
       "type": "TextDelta",
-      "text": "Loom system identity: Loom 0.0.4-dev, a NixOS-based desktop."
+      "text": "Loom system identity: Loom 0.0.4, a NixOS-based desktop."
     },
     {
       "protocol_version": 1,

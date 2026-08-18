@@ -333,20 +333,20 @@ private slots:
 
   void validDiagnosticCollected() {
     makeFakeCore(
-        R"({"schema_version":1,"capability":"loom-identity","status":"collected","summary":"Loom 0.0.4-dev","facts":[{"name":"version","value":"0.0.4-dev"}],"truncated":false})");
+        R"({"schema_version":1,"capability":"loom-identity","status":"collected","summary":"Loom 0.0.4","facts":[{"name":"version","value":"0.0.4"}],"truncated":false})");
     Backend backend;
     configure(backend);
     backend.setCoreBinary(m_fakeCore);
     runDiagnostic(backend, 0);
     QCOMPARE(backend.errorMessage().isEmpty(), true);
     QCOMPARE(backend.diagnosticStatus(), QStringLiteral("collected"));
-    QCOMPARE(backend.diagnosticSummary(), QStringLiteral("Loom 0.0.4-dev"));
+    QCOMPARE(backend.diagnosticSummary(), QStringLiteral("Loom 0.0.4"));
     QCOMPARE(backend.diagnosticCapability(), QStringLiteral("loom-identity"));
     QCOMPARE(backend.diagnosticFacts().size(), 1);
     QCOMPARE(backend.diagnosticFacts().at(0).toMap().value("name").toString(),
              QStringLiteral("version"));
     QCOMPARE(backend.diagnosticFacts().at(0).toMap().value("value").toString(),
-             QStringLiteral("0.0.4-dev"));
+             QStringLiteral("0.0.4"));
     QCOMPARE(backend.diagnosticTruncated(), false);
   }
 
@@ -382,7 +382,7 @@ private slots:
 
   void diagnosticDoesNotAffectReplayModel() {
     makeFakeCore(
-        R"({"schema_version":1,"capability":"loom-identity","status":"collected","summary":"Loom 0.0.4-dev","facts":[],"truncated":false})");
+        R"({"schema_version":1,"capability":"loom-identity","status":"collected","summary":"Loom 0.0.4","facts":[],"truncated":false})");
     Backend backend;
     configure(backend);
     backend.setCoreBinary(m_fakeCore);

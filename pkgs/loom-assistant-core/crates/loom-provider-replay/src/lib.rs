@@ -491,4 +491,70 @@ mod tests {
             Err(ReplayError::InvalidFixture)
         );
     }
+
+    #[test]
+    fn oversized_fixture_rejected_before_parse() {
+        // A fixture larger than MAX_FIXTURE_BYTES must be rejected without
+        // being deserialized.
+        let mut big = String::from(
+            r#"{"fixture_version":1,"events":[{"protocol_version":1,"provider":"replay","event_id":"e1","type":"TextDelta","text":""#,
+        );
+        big.push_str(&"x".repeat(MAX_FIXTURE_BYTES));
+        big.push_str("\"}]}");
+        assert_eq!(replay(big.as_bytes()), Err(ReplayError::OversizedFixture));
+    }
+
+    #[test]
+    fn empty_sequence_rejected() {
+        assert_eq!(
+            replay(br#"{"fixture_version":1,"events":[]}"#),
+            Err(ReplayError::EmptySequence)
+        );
+    }
+
+    #[test]
+    fn too_many_events_rejected() {
+        // A valid turn prefix plus enough extra events to exceed the cap.
+        let mut events = Vec::new();
+        events.push(r#"{"protocol_version":1,"provider":"replay","event_id":"e0","type":"Started","turn_id":"t1"}"#.to_string());
+        for i in 1..=MAX_FIXTURE_EVENTS {
+            events.push(format!(
+                r#"{{"protocol_version":1,"provider":"replay","event_id":"e{i}","type":"TextDelta","text":"x"}}"#
+            ));
+        }
+        events.push(r#"{"protocol_version":1,"provider":"replay","event_id":"eterm","type":"Completed","turn_id":"t1"}"#.to_string());
+        let json = format!(r#"{{"fixture_version":1,"events":[{}]}}"#, events.join(","));
+        assert_eq!(replay(json.as_bytes()), Err(ReplayError::TooManyEvents));
+    }
+
+    #[test]
+    fn inconsistent_provider_rejected() {
+        assert_eq!(
+            replay(br#"{"fixture_version":1,"events":[{"protocol_version":1,"provider":"replay","event_id":"e1","type":"Started","turn_id":"t1"},{"protocol_version":1,"provider":"other","event_id":"e2","type":"Completed","turn_id":"t1"}]}"#),
+            Err(ReplayError::InconsistentProvider)
+        );
+    }
+
+    #[test]
+    fn multiple_started_rejected() {
+        assert_eq!(
+            replay(br#"{"fixture_version":1,"events":[{"protocol_version":1,"provider":"replay","event_id":"e1","type":"Started","turn_id":"t1"},{"protocol_version":1,"provider":"replay","event_id":"e2","type":"Started","turn_id":"t1"},{"protocol_version":1,"provider":"replay","event_id":"e3","type":"Completed","turn_id":"t1"}]}"#),
+            Err(ReplayError::MultipleStarted)
+        );
+    }
+
+    #[test]
+    fn event_before_started_rejected() {
+        // A ToolRequest (and any terminal event) before Started is invalid.
+        assert_eq!(
+            replay(br#"{"fixture_version":1,"events":[{"protocol_version":1,"provider":"replay","event_id":"e1","type":"ToolRequest","turn_id":"t1","tool_call_id":"c1","capability":"get_loom_identity","arguments":{}},{"protocol_version":1,"provider":"replay","event_id":"e2","type":"Completed","turn_id":"t1"}]}"#),
+            Err(ReplayError::EventBeforeStarted)
+        );
+        // A fixture that never reaches Started is also rejected as
+        // EventBeforeStarted (no Started ever seen).
+        assert_eq!(
+            replay(br#"{"fixture_version":1,"events":[{"protocol_version":1,"provider":"replay","event_id":"e1","type":"TextDelta","text":"x"}]}"#),
+            Err(ReplayError::EventBeforeStarted)
+        );
+    }
 }

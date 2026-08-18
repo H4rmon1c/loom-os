@@ -49,3 +49,69 @@ fn main() -> ExitCode {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn args(list: &[&str]) -> Vec<String> {
+        list.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn wrong_argument_count_is_rejected() {
+        assert!(run(&args(&[])).is_err());
+        assert!(run(&args(&["observe"])).is_err());
+        assert!(run(&args(&["observe", "system-summary"])).is_err());
+        assert!(run(&args(&["observe", "system-summary", "--json", "extra"])).is_err());
+    }
+
+    #[test]
+    fn wrong_subcommand_is_rejected() {
+        assert!(run(&args(&["list", "system-summary", "--json"])).is_err());
+        assert!(run(&args(&["execute", "system-summary", "--json"])).is_err());
+    }
+
+    #[test]
+    fn missing_json_flag_is_rejected() {
+        assert!(run(&args(&["observe", "system-summary"])).is_err());
+        assert!(run(&args(&["observe", "system-summary", "--text"])).is_err());
+    }
+
+    #[test]
+    fn hostile_capability_names_are_rejected() {
+        for bad in [
+            "../../etc/shadow",
+            "/etc/shadow",
+            "loom-identity;id",
+            "$(id)",
+            "`id`",
+            "system-summary --json",
+            "https://example.invalid",
+            "LOOM_PATH",
+            "loom_identity",
+            "get_loom_identity",
+        ] {
+            let r = run(&args(&["observe", bad, "--json"]));
+            assert!(r.is_err(), "capability {bad:?} must be rejected: {r:?}");
+        }
+    }
+
+    #[test]
+    fn valid_capability_returns_ok() {
+        // The valid path must succeed; on a non-Loom host the observation may
+        // be honestly `unavailable`, but the CLI still returns Ok.
+        for cap in [
+            "loom-identity",
+            "system-summary",
+            "current-generation",
+            "storage-summary",
+            "graphics-summary",
+        ] {
+            assert!(
+                run(&args(&["observe", cap, "--json"])).is_ok(),
+                "capability {cap} must be accepted"
+            );
+        }
+    }
+}

@@ -46,8 +46,8 @@ The `System` mode of `loom-assistant` runs `loom-assistant-core observe
   "schema_version": 1,
   "capability": "loom-identity",
   "status": "collected",
-  "summary": "Loom 0.0.4-dev",
-  "facts": [ { "name": "version", "value": "0.0.4-dev" } ],
+  "summary": "Loom 0.0.4",
+  "facts": [ { "name": "version", "value": "0.0.4" } ],
   "truncated": false
 }
 ```

@@ -173,15 +173,15 @@ mod tests {
     #[test]
     fn serializes_to_expected_shape() {
         let mut r = DiagnosticResult::new(Capability::LoomIdentity);
-        r.set_summary("Loom 0.0.4-dev");
-        r.push_fact(FactName::Version, "0.0.4-dev");
+        r.set_summary("Loom 0.0.4");
+        r.push_fact(FactName::Version, "0.0.4");
         let json = serde_json::to_value(&r).unwrap();
         assert_eq!(json["schema_version"], 1);
         assert_eq!(json["capability"], "loom-identity");
         assert_eq!(json["status"], "collected");
-        assert_eq!(json["summary"], "Loom 0.0.4-dev");
+        assert_eq!(json["summary"], "Loom 0.0.4");
         assert_eq!(json["facts"][0]["name"], "version");
-        assert_eq!(json["facts"][0]["value"], "0.0.4-dev");
+        assert_eq!(json["facts"][0]["value"], "0.0.4");
         assert_eq!(json["truncated"], false);
     }
 }

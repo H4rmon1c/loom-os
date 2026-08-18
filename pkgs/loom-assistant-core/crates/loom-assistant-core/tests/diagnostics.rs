@@ -67,11 +67,11 @@ fn default_storage() -> StorageStats {
 }
 
 fn loom_release() -> &'static str {
-    "NAME=Loom\nVERSION=0.0.4-dev\nNIXOS_ANCESTRY=NixOS\n"
+    "NAME=Loom\nVERSION=0.0.4\nNIXOS_ANCESTRY=NixOS\n"
 }
 
 fn os_release() -> &'static str {
-    "NAME=\"NixOS\"\nVERSION=\"25.05 (Sakura)\"\nID=nixos\nID_LIKE=\"\"\nPRETTY_NAME=\"NixOS 25.05\"\nLOOM_VERSION=0.0.4-dev\nNIXOS_ANCESTRY=NixOS\n"
+    "NAME=\"NixOS\"\nVERSION=\"25.05 (Sakura)\"\nID=nixos\nID_LIKE=\"\"\nPRETTY_NAME=\"NixOS 25.05\"\nLOOM_VERSION=0.0.4\nNIXOS_ANCESTRY=NixOS\n"
 }
 
 #[test]
@@ -85,10 +85,10 @@ fn valid_loom_identity() {
     assert_eq!(result.status, Status::Collected);
     assert_eq!(result.capability, "loom-identity");
     assert_eq!(result.schema_version, 1);
-    assert_eq!(result.summary, "Loom 0.0.4-dev");
+    assert_eq!(result.summary, "Loom 0.0.4");
     assert!(!result.truncated);
     let facts = fact_map(&result);
-    assert_eq!(facts.get("version").map(String::as_str), Some("0.0.4-dev"));
+    assert_eq!(facts.get("version").map(String::as_str), Some("0.0.4"));
     assert_eq!(facts.get("name").map(String::as_str), Some("Loom"));
     assert_eq!(facts.get("id").map(String::as_str), Some("nixos"));
     assert_eq!(
@@ -112,14 +112,14 @@ fn malformed_release_lines_are_ignored() {
     let dir = TempDir::new();
     dir.write(
         "etc/loom-release",
-        "NAME=Loom\nthis line has no equals\n# comment\n=novalue\nVERSION=0.0.4-dev\n",
+        "NAME=Loom\nthis line has no equals\n# comment\n=novalue\nVERSION=0.0.4\n",
     );
     let source = FixtureSource::new(dir.root(), default_storage());
     let result = observe(&source, Capability::LoomIdentity);
     assert_eq!(result.status, Status::Collected);
     let facts = fact_map(&result);
     assert_eq!(facts.get("name").map(String::as_str), Some("Loom"));
-    assert_eq!(facts.get("version").map(String::as_str), Some("0.0.4-dev"));
+    assert_eq!(facts.get("version").map(String::as_str), Some("0.0.4"));
 }
 
 #[test]
@@ -127,7 +127,7 @@ fn unknown_keys_are_ignored() {
     let dir = TempDir::new();
     dir.write(
         "etc/loom-release",
-        "NAME=Loom\nVERSION=0.0.4-dev\nSECRET_TOKEN=hunter2\nPASSWORD=supersecret\nNIXOS_ANCESTRY=NixOS\n",
+        "NAME=Loom\nVERSION=0.0.4\nSECRET_TOKEN=hunter2\nPASSWORD=supersecret\nNIXOS_ANCESTRY=NixOS\n",
     );
     let source = FixtureSource::new(dir.root(), default_storage());
     let result = observe(&source, Capability::LoomIdentity);
@@ -147,14 +147,14 @@ fn oversized_release_is_truncated() {
     let dir = TempDir::new();
     // A release file much larger than the read bound must be truncated and
     // reported via the truncation flag rather than exposing unbounded content.
-    let mut big = String::from("NAME=Loom\nVERSION=0.0.4-dev\n");
+    let mut big = String::from("NAME=Loom\nVERSION=0.0.4\n");
     big.push_str(&"x".repeat(20_000));
     dir.write("etc/loom-release", &big);
     let source = FixtureSource::new(dir.root(), default_storage());
     let result = observe(&source, Capability::LoomIdentity);
     assert_eq!(result.status, Status::Collected);
     assert!(result.truncated);
-    assert_eq!(result.summary, "Loom 0.0.4-dev");
+    assert_eq!(result.summary, "Loom 0.0.4");
 }
 
 #[test]
@@ -162,7 +162,7 @@ fn generation_symlink_parsing() {
     let dir = TempDir::new();
     dir.symlink(
         "run/current-system",
-        "/nix/store/abcdef-nixos-system-loom-0.0.4-dev",
+        "/nix/store/abcdef-nixos-system-loom-0.0.4",
     );
     let source = FixtureSource::new(dir.root(), default_storage());
     let result = observe(&source, Capability::CurrentGeneration);
@@ -170,7 +170,7 @@ fn generation_symlink_parsing() {
     let facts = fact_map(&result);
     assert_eq!(
         facts.get("generation").map(String::as_str),
-        Some("abcdef-nixos-system-loom-0.0.4-dev")
+        Some("abcdef-nixos-system-loom-0.0.4")
     );
 }
 
@@ -314,10 +314,7 @@ fn invalid_capability_name() {
 fn output_fact_and_byte_limits() {
     let dir = TempDir::new();
     // Very long allowlisted values must be bounded, not exposed unbounded.
-    let long = format!(
-        "VERSION={}\nNAME=Loom\n",
-        "0.0.4-dev".to_string().repeat(200)
-    );
+    let long = format!("VERSION={}\nNAME=Loom\n", "0.0.4".to_string().repeat(200));
     dir.write("etc/loom-release", &long);
     let source = FixtureSource::new(dir.root(), default_storage());
     let result = observe(&source, Capability::LoomIdentity);
@@ -372,7 +369,7 @@ fn deterministic_results_for_identical_inputs() {
     dir_a.write("etc/os-release", os_release());
     dir_a.symlink(
         "run/current-system",
-        "/nix/store/abc-nixos-system-loom-0.0.4-dev",
+        "/nix/store/abc-nixos-system-loom-0.0.4",
     );
     dir_a.mkdir("sys/class/drm/card0/device");
     dir_a.write(
@@ -385,7 +382,7 @@ fn deterministic_results_for_identical_inputs() {
     dir_b.write("etc/os-release", os_release());
     dir_b.symlink(
         "run/current-system",
-        "/nix/store/abc-nixos-system-loom-0.0.4-dev",
+        "/nix/store/abc-nixos-system-loom-0.0.4",
     );
     dir_b.mkdir("sys/class/drm/card0/device");
     dir_b.write(

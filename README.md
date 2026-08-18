@@ -1,8 +1,12 @@
-# Loom 0.0.4-dev
+# Loom 0.0.4
 
-Loom is a NixOS-based desktop for safe, AI-manageable workstations. **0.0.4 is under development and is not a release.** The verified installable baseline is [`v0.0.2`](https://github.com/H4rmon1c/loom-os/releases/tag/v0.0.2); `v0.0.1` remains the original reference-system baseline.
-
-0.0.3 added an original dark Loom wallpaper, familiar mutable Plasma defaults, Loom Welcome, and explicit per-user Flathub onboarding. 0.0.4 added a tested read-only assistant core (0.0.4-C hardening, 0.0.4-D deterministic replay), the native QML graphical replay shell (0.0.4-E), and live read-only diagnostics (0.0.4-F). 0.0.4-F has no live inference, network provider, or system mutation capability.
+Loom is a NixOS-based desktop for safe, AI-manageable workstations. 0.0.4
+shipped the read-only Loom Assistant through the 0.0.4-C (protocol-envelope
+hardening), 0.0.4-D (deterministic replay), 0.0.4-E (native QML replay
+interface), and 0.0.4-F (live read-only diagnostics) checkpoints, and closed
+with a release-candidate audit (0.0.4-G). See `docs/releases/0.0.4.md` for the
+release notes and `docs/releases/0.0.4-audit.md` for the audit. Loom 0.0.4 has
+no live inference, network provider, or system mutation capability.
 
 ## Build and validation
 

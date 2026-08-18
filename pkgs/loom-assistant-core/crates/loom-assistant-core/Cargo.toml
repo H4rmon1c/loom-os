@@ -1,6 +1,6 @@
 [package]
 name = "loom-assistant-core"
-version = "0.0.4-dev"
+version = "0.0.4"
 edition = "2021"
 license = "MIT"
 description = "Read-only Loom Assistant diagnostic core"

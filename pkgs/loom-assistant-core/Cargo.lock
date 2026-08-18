@@ -16,7 +16,7 @@ checksum = "3eaf3ede3fee6db1a4c2ee091bf8a8b4dccdc6d17f656fb07896ee72867612f2"
 
 [[package]]
 name = "loom-assistant-cli"
-version = "0.0.4-dev"
+version = "0.0.4"
 dependencies = [
  "loom-assistant-core",
  "serde_json",
@@ -24,7 +24,7 @@ dependencies = [
 
 [[package]]
 name = "loom-assistant-core"
-version = "0.0.4-dev"
+version = "0.0.4"
 dependencies = [
  "libc",
  "serde",
@@ -33,7 +33,7 @@ dependencies = [
 
 [[package]]
 name = "loom-assistant-protocol"
-version = "0.0.4-dev"
+version = "0.0.4"
 dependencies = [
  "serde",
  "serde_json",
@@ -41,14 +41,14 @@ dependencies = [
 
 [[package]]
 name = "loom-provider-fake"
-version = "0.0.4-dev"
+version = "0.0.4"
 dependencies = [
  "loom-assistant-protocol",
 ]
 
 [[package]]
 name = "loom-provider-replay"
-version = "0.0.4-dev"
+version = "0.0.4"
 dependencies = [
  "loom-assistant-protocol",
  "serde",

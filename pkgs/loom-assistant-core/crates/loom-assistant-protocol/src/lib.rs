@@ -160,4 +160,66 @@ mod tests {
         assert!(Envelope::parse(br#"{"protocol_version":1,"provider":"fake","event_id":"bad space","type":"Started","turn_id":"t1"}"#).is_err());
         assert!(Envelope::parse(br#"{"protocol_version":1,"provider":"fake","event_id":"e1","type":"Started","turn_id":"t1"}"#).is_ok());
     }
+
+    #[test]
+    fn oversized_envelope_rejected_before_parse() {
+        // A single envelope larger than MAX_EVENT_BYTES must be rejected
+        // without ever being deserialized.
+        let mut big = String::from(
+            r#"{"protocol_version":1,"provider":"fake","event_id":"e1","type":"TextDelta","text":""#,
+        );
+        big.push_str(&"x".repeat(MAX_EVENT_BYTES));
+        big.push_str("\"}");
+        assert_eq!(
+            Envelope::parse(big.as_bytes()),
+            Err(ProtocolError::OversizedEvent)
+        );
+    }
+
+    #[test]
+    fn turn_state_transitions() {
+        let mut state = TurnState::Idle;
+        // Terminal events before Started are invalid.
+        assert_eq!(
+            state.accept(&Event::Completed {
+                turn_id: Identifier::new("t1".into()).unwrap()
+            }),
+            Err(ProtocolError::InvalidTransition)
+        );
+        // Started enters Running.
+        state
+            .accept(&Event::Started {
+                turn_id: Identifier::new("t1".into()).unwrap(),
+            })
+            .unwrap();
+        assert_eq!(state, TurnState::Running);
+        // Non-terminal events are accepted while Running.
+        state
+            .accept(&Event::TextDelta {
+                text: "hello".into(),
+            })
+            .unwrap();
+        assert_eq!(state, TurnState::Running);
+        // A single terminal event transitions out of Running.
+        state
+            .accept(&Event::Completed {
+                turn_id: Identifier::new("t1".into()).unwrap(),
+            })
+            .unwrap();
+        assert_eq!(state, TurnState::Completed);
+        // Events after a terminal state are invalid.
+        assert_eq!(
+            state.accept(&Event::TextDelta {
+                text: "late".into()
+            }),
+            Err(ProtocolError::InvalidTransition)
+        );
+        // A second Started after completion is invalid.
+        assert_eq!(
+            state.accept(&Event::Started {
+                turn_id: Identifier::new("t1".into()).unwrap()
+            }),
+            Err(ProtocolError::InvalidTransition)
+        );
+    }
 }

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.0.4-dev
+## 0.0.4
 
 * Added a tested read-only assistant core: protocol-envelope hardening (0.0.4-C).
 * Added deterministic replay of strict, versioned fixtures (0.0.4-D).
